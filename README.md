@@ -1,0 +1,117 @@
+# SarkariFit AI
+
+SarkariFit AI is an independent government recruitment intelligence and eligibility advisory platform for Indian candidates.
+
+> **Disclaimer:** SarkariFit AI is an independent advisory platform and is **not affiliated with any government body**. Always verify eligibility, dates, and instructions on official recruitment portals.
+
+## Current Version
+
+- **v0.1.0** — Backend foundation, Maven wrapper, environment profiles, PostgreSQL + `pgvector` Docker Compose setup, Flyway baseline migration, health/readiness endpoints, RFC 9457 error handling, OpenAPI docs, and Testcontainers test harness.
+
+## Repository Structure
+
+```text
+.
+├── backend/                     # Spring Boot 3.5 (Java 21) modular monolith
+│   ├── .mvn/wrapper/            # Pinned Maven Wrapper configuration
+│   ├── src/main/java/com/sarkarifit/
+│   ├── src/main/resources/
+│   │   └── db/migration/        # Flyway SQL migrations
+│   ├── src/test/java/com/sarkarifit/
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   ├── mvnw / mvnw.cmd
+│   └── pom.xml
+├── docs/                        # Architecture, API, Data Model, Security, Progress
+├── compose.yml                  # Local PostgreSQL (pgvector) + Backend stack
+├── .env.example                 # Environment variable template (no real secrets)
+├── CHANGELOG.md
+├── README.md
+└── SarkariFit_AI_MASTER_SPEC.md # Master project specification
+```
+
+## Prerequisites
+
+- **Java 21** (Temurin / OpenJDK 21)
+- **Docker** & **Docker Compose** (for PostgreSQL + `pgvector` and containerized backend; also required for Testcontainers integration tests)
+- Maven is **not** required globally — use the included Maven Wrapper (`./mvnw` or `.\mvnw.cmd`).
+
+## Local Setup & Startup Commands
+
+### 1. Configure Environment Variables
+
+Copy the template and set a local database password:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and replace `DB_PASSWORD` with a local development password.
+
+### 2. Option A — Run Full Backend Stack via Docker Compose
+
+```bash
+docker compose up -d --build
+```
+
+Verify health:
+
+```bash
+curl http://localhost:8080/api/v1/health
+curl http://localhost:8080/actuator/health/readiness
+```
+
+Stop services:
+
+```bash
+docker compose down
+```
+
+### 3. Option B — Run PostgreSQL in Docker and Backend Locally via Maven Wrapper
+
+Start only the PostgreSQL + `pgvector` container:
+
+```bash
+docker compose up -d postgres
+```
+
+Run the Spring Boot application with the `local` profile (automatically reads `.env` if present):
+
+```bash
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+On Windows PowerShell:
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+### 4. Verify Endpoints & OpenAPI Docs
+
+- `GET http://localhost:8080/api/v1/health` — Public REST health and database readiness check
+- `GET http://localhost:8080/actuator/health` — Spring Actuator aggregate health
+- `GET http://localhost:8080/actuator/health/liveness` — Liveness probe
+- `GET http://localhost:8080/actuator/health/readiness` — Readiness probe
+- `GET http://localhost:8080/v3/api-docs` — OpenAPI 3 JSON specification
+- `GET http://localhost:8080/swagger-ui.html` — Swagger UI (disabled in `prod` profile)
+
+### 5. Run Tests
+
+```bash
+cd backend
+./mvnw test
+```
+
+> Note: Integration tests use Testcontainers with `pgvector/pgvector:pg16` and require a running Docker daemon.
+
+## Timezone Configuration
+
+All backend components run with **UTC** as the JVM and JDBC timezone so PostgreSQL connections never inherit host-OS legacy timezone identifiers (such as `Asia/Calcutta` on Windows) that PostgreSQL may reject:
+
+- **Maven Surefire tests (`backend/pom.xml`):** Configured with `<argLine>-Duser.timezone=UTC</argLine>` so `./mvnw test` passes without setting `JAVA_TOOL_OPTIONS` manually.
+- **Local application startup (`SarkariFitApplication` & `backend/pom.xml`):** `SarkariFitApplication.main` sets `TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC))` before `SpringApplication.run(...)` initializes database pools, and `spring-boot-maven-plugin` configures `<jvmArguments>-Duser.timezone=UTC</jvmArguments>`.
+- **Hibernate & Jackson (`application.yml`):** `spring.jpa.properties.hibernate.jdbc.time_zone: UTC` and `spring.jackson.time-zone: UTC` standardize persistence and JSON timestamps to UTC.
+- **Docker runtime (`backend/Dockerfile` & `compose.yml`):** Sets `TZ=UTC` and passes `-Duser.timezone=UTC` in the container JVM entrypoint.

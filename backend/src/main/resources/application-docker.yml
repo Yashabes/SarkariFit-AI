@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:postgres}:${DB_PORT:5432}/${DB_NAME:sarkarifit}
+    username: ${DB_USERNAME:sarkarifit}
+    password: ${DB_PASSWORD}
+
+logging:
+  level:
+    com.sarkarifit: INFO
+    org.flywaydb: INFO

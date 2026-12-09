@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to SarkariFit AI will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-09
+
+### Added
+- Spring Boot `3.5.16` backend project on Java 21 with Maven Wrapper (`mvnw` / `mvnw.cmd`).
+- Multi-profile configuration (`application.yml`, `local`, `docker`, `test`, `prod`) with UTC timezone standardization, `open-in-view: false`, and strict `hibernate.ddl-auto=validate`.
+- Docker infrastructure (`compose.yml`, `backend/Dockerfile`, `backend/.dockerignore`, `.env.example`) using `pgvector/pgvector:pg16` and multi-stage non-root Java 21 container build.
+- Flyway initial migration `V1__init_extensions_and_system_metadata.sql` enabling `vector` and `pgcrypto` extensions and creating `system_metadata`.
+- `GET /api/v1/health` endpoint backed by `HealthService` and Spring Actuator liveness/readiness probes without exposing sensitive actuator endpoints.
+- RFC 9457 `ProblemDetail` global exception handling (`GlobalExceptionHandler`) with `ApiErrorCode` and `CorrelationIdFilter` (`X-Request-Id`).
+- OpenAPI 3 documentation (`springdoc-openapi-starter-webmvc-ui` `2.8.8`).
+- Unit tests (`HealthServiceUnitTest`, `GlobalExceptionHandlerUnitTest`) and PostgreSQL/pgvector Testcontainers integration tests (`FlywayMigrationIntegrationTest`, `HealthControllerIntegrationTest`).
+- Baseline documentation in `README.md`, `CHANGELOG.md`, and `docs/`.

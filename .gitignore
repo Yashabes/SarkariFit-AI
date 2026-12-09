@@ -1,0 +1,38 @@
+# Compiled / build outputs
+target/
+build/
+dist/
+*.jar
+*.war
+*.ear
+*.class
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and editor files
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and local runtime storage
+logs/
+*.log
+data/
+storage/
+
+# Node / Frontend (future milestones)
+node_modules/
+npm-debug.log*
+pnpm-debug.log*
+playwright-report/
+test-results/
