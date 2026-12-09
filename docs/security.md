@@ -1,15 +1,20 @@
 # Security Controls — SarkariFit AI
 
 ## Implemented in v0.1.0
+1. **No Hardcoded Credentials:** Externalized database & JWT secrets via environment variables; `.env` ignored in git.
+2. **Loopback-Only Container Port Bindings:** `compose.yml` binds PostgreSQL, Mailpit, and backend to `127.0.0.1`.
+3. **Minimal Actuator Exposure:** Only `/actuator/health` (`show-details: never`) is permitted; other paths are denied by default (`anyRequest().denyAll()`).
+4. **Sanitized Error Responses:** RFC 9457 `ProblemDetail` responses never leak stack traces or internal database errors.
+5. **Log Injection Mitigation:** `CorrelationIdFilter` validates `X-Request-Id` against `^[a-zA-Z0-9._-]{1,64}$`.
+6. **Non-Root Container Execution & Production Swagger Disablement.**
 
-1. **No Hardcoded Credentials:** `application.yml`, `application-prod.yml`, and `compose.yml` require database credentials from environment variables. `.env` is excluded via `.gitignore`.
-2. **Loopback-Only Container Port Bindings:** `compose.yml` binds PostgreSQL (`5432`) and backend (`8080`) exclusively to `127.0.0.1` for local development.
-3. **Minimal Actuator Exposure:** Only `/actuator/health` (including liveness/readiness probes) is exposed with `show-details: never`. Sensitive endpoints (`env`, `beans`, `configprops`, `heapdump`) are not exposed.
-4. **Sanitized Error Responses:** `GlobalExceptionHandler` and `server.error.*` settings prevent stack traces, SQL errors, or internal exception messages from leaking in HTTP responses.
-5. **Log Injection Mitigation:** `CorrelationIdFilter` validates incoming `X-Request-Id` headers against `^[a-zA-Z0-9._-]{1,64}$` before adding to MDC and response headers.
-6. **Non-Root Container Execution:** `backend/Dockerfile` creates and runs under an unprivileged `sarkarifit` OS user.
-7. **Swagger UI Disabled in Production:** `application-prod.yml` sets `springdoc.swagger-ui.enabled=false`.
-
-## Planned Controls (Upcoming Milestones)
-
-- `v0.2.0`: Spring Security, BCrypt/Argon2 password hashing, short-lived JWT access tokens, hashed rotating refresh tokens, verification/reset token lifecycle, RBAC (`USER`, `ADMIN`), rate limiting.
+## Implemented in v0.2.0
+1. **BCrypt Password Hashing (Cost 12):** Passwords are never stored or returned in responses or logs.
+2. **Short-Lived JWT Access Tokens (`15m`):** Signed with HMAC-SHA256 (`jjwt`), requiring a >=256-bit `JWT_SECRET` validated at startup. `users.token_version` enables immediate revocation on `logoutAll` and password reset.
+3. **Hashed Rotating Refresh Tokens (`14d`):** Stored strictly as SHA-256 hex digests in `refresh_tokens`; issued in `HttpOnly`, `SameSite=Lax` cookies (`Secure=true` default and enforced in `prod`). Reuse of a revoked token revokes the entire `family_id`.
+4. **Explicit CSRF Protection:** `CookieCsrfTokenRepository.withHttpOnlyFalse()` enforces `X-XSRF-TOKEN` on cookie-authenticated writes and cookie-based `/api/v1/auth/refresh` & `/logout`, while allowing pure `Authorization: Bearer` requests without cookies.
+5. **Expiring Single-Use Verification & Reset Tokens:** SHA-256 hashed in `email_verification_tokens` (`24h`) and `password_reset_tokens` (`1h`); prior unused tokens are invalidated on re-issue/use.
+6. **Anti-Enumeration & Generic Auth Errors:** Login returns identical `401` messages (`"Invalid email or password."`) with equalized BCrypt check; `forgot-password` and `resend-verification` always return generic `200 OK`.
+7. **Auth Rate Limiting:** `AuthRateLimitFilter` enforces per-IP fixed-window limits on `POST` auth endpoints (`429 Too Many Requests` + `Retry-After`).
+8. **RBAC & Controlled Admin Bootstrap:** `USER` and `ADMIN` roles enforced at URL (`/api/v1/admin/**`) and method (`@PreAuthorize`) levels. `AdminBootstrapRunner` is disabled by default with no default password.
+9. **PII Redaction in Logs:** Auth logs record `userId` UUIDs and never log passwords, raw tokens, or email addresses.

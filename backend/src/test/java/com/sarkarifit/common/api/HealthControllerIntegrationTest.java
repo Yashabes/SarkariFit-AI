@@ -28,7 +28,7 @@ class HealthControllerIntegrationTest extends AbstractPostgresIntegrationTest {
         assertThat(response.getBody().status()).isEqualTo("UP");
         assertThat(response.getBody().database()).isEqualTo("UP");
         assertThat(response.getBody().service()).isEqualTo("sarkarifit-backend");
-        assertThat(response.getBody().version()).isEqualTo("0.1.0");
+        assertThat(response.getBody().version()).isEqualTo("0.2.0");
         assertThat(response.getBody().timestamp()).isNotNull();
         assertThat(response.getBody().disclaimer()).contains("independent advisory platform");
     }
@@ -54,7 +54,7 @@ class HealthControllerIntegrationTest extends AbstractPostgresIntegrationTest {
         assertThat(liveness.getBody()).containsEntry("status", "UP");
 
         ResponseEntity<String> envEndpoint = restTemplate.getForEntity("/actuator/env", String.class);
-        assertThat(envEndpoint.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(envEndpoint.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

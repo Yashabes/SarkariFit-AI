@@ -6,6 +6,18 @@ spring:
   flyway:
     enabled: true
     clean-disabled: false
+  mail:
+    host: localhost
+    port: 1025
+
+app:
+  security:
+    cookie:
+      secure: false
+    rate-limit:
+      auth:
+        max-requests: 100
+        window: 1m
 
 logging:
   level:

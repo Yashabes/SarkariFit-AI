@@ -5,6 +5,21 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- Flyway migration `V2__init_auth_and_users.sql` adding `users`, `refresh_tokens`, `email_verification_tokens`, and `password_reset_tokens`.
+- User domain (`com.sarkarifit.user`) with `Role` (`USER`, `ADMIN`), `UserEntity` (optimistic locking + `token_version`), `UserSummaryResponse`, `UserService`, and `GET /api/v1/me`.
+- Authentication & security (`com.sarkarifit.auth`):
+  - Registration, login, refresh, logout (`logoutAll` support), email verification, resend verification, forgot password, and reset password endpoints under `/api/v1/auth`.
+  - BCrypt (cost 12) password hashing, short-lived HMAC-SHA256 JWT access tokens (`jjwt` `0.12.7`), and SHA-256 hashed rotating refresh tokens with token-family reuse/replay revocation.
+  - `HttpOnly`, `SameSite=Lax` auth cookies (configurable `Secure` flag, `true` in `prod`), `GET /api/v1/auth/csrf`, and explicit CSRF protection for cookie-authenticated writes and cookie-based `/refresh` & `/logout`.
+  - `AuthRateLimitFilter` + `RateLimitingService` returning `429 Too Many Requests` (`Retry-After`) on auth endpoints.
+  - Controlled `AdminBootstrapRunner` (disabled by default; fails fast if enabled without a 12+ character password).
+  - Transactional HTML + plain-text emails via `JavaMailSender` (`AuthEmailService`) and local `axllent/mailpit:v1.24` container in `compose.yml`.
+- Admin user inspection endpoint `GET /api/v1/admin/users` (`com.sarkarifit.admin`) protected by `ADMIN` RBAC without exposing credentials.
+- Unit and Testcontainers integration tests (`JwtServiceUnitTest`, `TokenHashServiceUnitTest`, `RateLimitingServiceUnitTest`, `AdminBootstrapRunnerUnitTest`, `AuthSecurityIntegrationTest`, `AuthRateLimitIntegrationTest`).
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

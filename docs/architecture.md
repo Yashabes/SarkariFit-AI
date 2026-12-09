@@ -6,16 +6,26 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
 
 - Implemented in `v0.1.0`:
   - `com.sarkarifit.config` — Typed configuration (`AppProperties`), UTC `ClockConfig`, `OpenApiConfig`.
-  - `com.sarkarifit.common` — Shared REST health check (`HealthController`, `HealthService`, `HealthResponse`), pagination envelope (`PageResponse`), RFC 9457 error handling (`GlobalExceptionHandler`, `ApiErrorCode`, `SarkariFitException`), request correlation filter (`CorrelationIdFilter`), and baseline `SystemMetadataEntity`.
+  - `com.sarkarifit.common` — Shared REST health check (`HealthController`, `HealthService`, `HealthResponse`), pagination envelope (`PageResponse`), RFC 9457 error handling (`GlobalExceptionHandler`, `ApiErrorCode`, `SarkariFitException`), request correlation filter (`CorrelationIdFilter`), `AuthenticatedUser` security principal, and baseline `SystemMetadataEntity`.
+- Implemented in `v0.2.0`:
+  - `com.sarkarifit.user` — User accounts (`UserEntity`, `Role`), safe projection (`UserSummaryResponse`), `UserService`, and `GET /api/v1/me`.
+  - `com.sarkarifit.auth` — JWT & cookie authentication (`JwtService`, `JwtAuthenticationFilter`, `CookieService`), SHA-256 hashed rotating refresh tokens (`TokenHashService`, `AuthService`), CSRF/CORS/RBAC (`SecurityConfig`), rate limiting (`RateLimitingService`, `AuthRateLimitFilter`), transactional SMTP (`AuthEmailService`), controlled bootstrap (`AdminBootstrapRunner`), and `/api/v1/auth/*` endpoints.
+  - `com.sarkarifit.admin` — Role-restricted administrative endpoints (`AdminUserController` for `GET /api/v1/admin/users`).
 - Planned feature packages (added incrementally per milestone):
-  - `auth`, `user`, `profile`, `recruitment`, `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `admin`, `storage`.
+  - `profile`, `recruitment`, `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `storage`.
 
-## Key Design Decisions (v0.1.0)
+## Key Design Decisions
 
-1. **Spring Boot `3.5.16` + Java 21:** Chosen for long-term Java 21 support and compatibility with Spring AI `1.0.x` in upcoming extraction and RAG milestones (`v0.6.0`, `v0.9.0`).
-2. **PostgreSQL 16 + `pgvector` (`pgvector/pgvector:pg16`):** Single database engine for relational transactional state and future vector embeddings, avoiding separate vector infrastructure.
-3. **Flyway Governance + Hibernate `ddl-auto=validate`:** All schema changes are authored as forward-only SQL migrations in `src/main/resources/db/migration`. Hibernate validates entity mappings at startup without mutating schemas.
-4. **UTC Clock Injection:** A centralized `Clock.systemUTC()` bean ensures deterministic testing of timestamps and future age/eligibility cutoff rules.
-5. **RFC 9457 Problem Details + Sanitized Errors:** All errors return consistent `application/problem+json` payloads with machine-readable `errorCode`, UTC `timestamp`, and `requestId` correlation, never exposing stack traces or internal exception details.
-6. **Profile Separation & Fail-Fast Secrets:** `application.yml` and `application-prod.yml` require externalized database credentials with no hardcoded passwords. `application-local.yml` supports `optional:file:.env[.properties]` for developer ergonomics.
-7. **Docker-First Multi-Stage Backend Build:** `backend/Dockerfile` builds with Maven Wrapper + JDK 21 and runs as a non-root user on JRE 21 with an explicit readiness healthcheck.
+### v0.1.0
+1. **Spring Boot `3.5.16` + Java 21:** Chosen for long-term Java 21 support and compatibility with Spring AI `1.0.x`.
+2. **PostgreSQL 16 + `pgvector` (`pgvector/pgvector:pg16`):** Single database engine for relational transactional state and future vector embeddings.
+3. **Flyway Governance + Hibernate `ddl-auto=validate`:** Forward-only SQL migrations in `src/main/resources/db/migration`.
+4. **UTC Clock Injection & JVM/JDBC UTC Standardization:** Ensures deterministic timestamps and avoids host-OS timezone rejections in PostgreSQL.
+5. **RFC 9457 Problem Details + Sanitized Errors:** Consistent `application/problem+json` payloads with `errorCode`, UTC `timestamp`, and `requestId`.
+
+### v0.2.0
+1. **Acyclic Module Dependency (`auth` -> `user` -> `common`):** `AuthenticatedUser` resides in `com.sarkarifit.common.security` so `user` controllers read `@AuthenticationPrincipal` without depending on `auth`.
+2. **Dual Transport with Safe Cookie + CSRF Boundary:** Short-lived JWT access tokens (`15m`) and rotating refresh tokens (`14d`) are issued via `HttpOnly` cookies (never stored in browser `localStorage`) while `Authorization: Bearer` headers are also supported for stateless API clients. State-changing cookie-authenticated requests and cookie-based `/refresh` & `/logout` enforce `X-XSRF-TOKEN`.
+3. **Refresh Token Family Rotation & Reuse Detection:** Refresh tokens are stored strictly as SHA-256 hashes linked by `family_id`. Reuse of an already-rotated/revoked token revokes the entire token family via `@Transactional(noRollbackFor = AuthenticationFailedException.class)`.
+4. **Immediate Access Token Invalidation via `token_version`:** `users.token_version` is embedded in JWT claims (`tv`) and verified on each authenticated request, allowing `logoutAll` and password resets to invalidate active JWTs immediately.
+5. **Mailpit for Local SMTP Capture:** `compose.yml` runs `axllent/mailpit:v1.24` locally; integration tests use an in-memory `CapturingJavaMailSender` test double to verify `MimeMessage` payloads deterministically.

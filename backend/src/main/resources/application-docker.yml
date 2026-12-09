@@ -3,6 +3,14 @@ spring:
     url: jdbc:postgresql://${DB_HOST:postgres}:${DB_PORT:5432}/${DB_NAME:sarkarifit}
     username: ${DB_USERNAME:sarkarifit}
     password: ${DB_PASSWORD}
+  mail:
+    host: ${MAIL_HOST:mailpit}
+    port: ${MAIL_PORT:1025}
+
+app:
+  security:
+    cookie:
+      secure: ${APP_COOKIE_SECURE:false}
 
 logging:
   level:

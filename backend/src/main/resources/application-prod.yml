@@ -1,3 +1,17 @@
+spring:
+  mail:
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
+
+app:
+  security:
+    cookie:
+      secure: true
+
 springdoc:
   swagger-ui:
     enabled: false

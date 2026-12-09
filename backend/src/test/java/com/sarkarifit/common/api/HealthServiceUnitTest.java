@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import com.sarkarifit.config.AppProperties;
+import com.sarkarifit.support.TestAppProperties;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,11 +28,10 @@ class HealthServiceUnitTest {
 
     @BeforeEach
     void setUp() {
-        AppProperties properties = new AppProperties(
-                "sarkarifit-backend",
-                "0.1.0",
+        AppProperties properties = TestAppProperties.create(
                 "Independent advisory platform",
-                new AppProperties.Cors(List.of("http://localhost:5173")));
+                "test-only-ephemeral-jwt-secret-key-at-least-32-bytes",
+                20);
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         healthService = new HealthService(jdbcTemplate, properties, fixedClock);
     }
@@ -47,7 +46,7 @@ class HealthServiceUnitTest {
         assertThat(response.status()).isEqualTo("UP");
         assertThat(response.database()).isEqualTo("UP");
         assertThat(response.service()).isEqualTo("sarkarifit-backend");
-        assertThat(response.version()).isEqualTo("0.1.0");
+        assertThat(response.version()).isEqualTo("0.2.0");
         assertThat(response.timestamp()).isEqualTo(FIXED_NOW);
         assertThat(response.disclaimer()).contains("Independent advisory platform");
     }

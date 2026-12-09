@@ -6,7 +6,7 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
-- **v0.1.0** — Backend foundation, Maven wrapper, environment profiles, PostgreSQL + `pgvector` Docker Compose setup, Flyway baseline migration, health/readiness endpoints, RFC 9457 error handling, OpenAPI docs, and Testcontainers test harness.
+- **v0.2.0** — JWT authentication, rotating hashed refresh tokens, RBAC (`USER`, `ADMIN`), email verification & password reset lifecycle with local Mailpit SMTP capture, cookie CSRF protection, and auth rate limiting (built on the `v0.1.0` Spring Boot + PostgreSQL/pgvector foundation).
 
 ## Repository Structure
 
@@ -46,13 +46,18 @@ Copy the template and set a local database password:
 cp .env.example .env
 ```
 
-Edit `.env` and replace `DB_PASSWORD` with a local development password.
+Edit `.env` and set local values for `DB_PASSWORD` and `JWT_SECRET` (minimum 32 characters).
 
 ### 2. Option A — Run Full Backend Stack via Docker Compose
 
 ```bash
 docker compose up -d --build
 ```
+
+Services started:
+- PostgreSQL + `pgvector` (`127.0.0.1:5432`)
+- Mailpit SMTP (`127.0.0.1:1025`) and Mailpit Web UI (`http://localhost:8025`) to inspect verification and password-reset emails locally
+- SarkariFit Backend (`http://localhost:8080`)
 
 Verify health:
 
@@ -67,12 +72,12 @@ Stop services:
 docker compose down
 ```
 
-### 3. Option B — Run PostgreSQL in Docker and Backend Locally via Maven Wrapper
+### 3. Option B — Run PostgreSQL and Mailpit in Docker and Backend Locally via Maven Wrapper
 
-Start only the PostgreSQL + `pgvector` container:
+Start PostgreSQL + `pgvector` and Mailpit containers:
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres mailpit
 ```
 
 Run the Spring Boot application with the `local` profile (automatically reads `.env` if present):
