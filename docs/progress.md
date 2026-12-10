@@ -25,6 +25,12 @@
 - Added administrator CRUD and notice-level publication and withdrawal. Draft and withdrawn posts are hidden from the public catalog.
 - Added public post search, filtering, pagination, and details. Administrators verify official details manually.
 
+### v0.5.0 — Document Upload and PDF Text Extraction
+
+- Added Flyway V5, scoped private and official intake, local storage behind an interface, and a durable PostgreSQL ingestion job per PDF.
+- Added page-numbered PDFBox text extraction, OCR review for unreadable pages, bounded retries, and upload, status, metadata, and page endpoints.
+- Enforced upload size, filename, MIME and signature checks, per-account upload rate and storage quota, and scoped duplicate detection.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -61,13 +67,24 @@ The full suite used Testcontainers with PostgreSQL 16 and pgvector. It exercised
 
 The suite applied V1–V4 to fresh PostgreSQL 16 with pgvector. It closed the v0.4.0 acceptance gate for draft visibility, publication and withdrawal, and distinct posts in the same notice. It also exercised public pagination and filters, persisted eligibility facts, validated administrator authorization and CSRF, and ran all 29 prior tests.
 
+## Test & Verification Results (v0.5.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | `cd backend`, `.\mvnw.cmd -B clean package` | 39 passed, 0 failed, 0 skipped. Built `sarkarifit-backend-0.5.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values | Passed |
+| Final backend image | `docker compose build backend` | Passed |
+| Docker upgrade and ingestion | Started a v0.4.0 database, then ran the v0.5.0 image with a named volume and a real multipart upload | V5 applied, readiness was UP, the scheduled job succeeded, page text matched, and the blob was present in the volume. |
+
+The suite applied V1–V5 on fresh PostgreSQL 16/pgvector. Six new document tests covered private access and CSRF, official provenance, page text, image-only and mixed PDFs, corrupt and encrypted inputs, multipart and page limits, deduplication, quota and rate limits, expired claims, and stale worker results.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V4 for the recruitment catalog. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V5 for document metadata, page text, job state, and upload limits. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.5.0` – `v0.18.0`: Document ingestion & PDFBox extraction, Spring AI structured extraction, deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.6.0` – `v0.18.0`: Spring AI structured extraction, deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

@@ -152,7 +152,7 @@ public class RecruitmentCatalog {
     @Transactional
     public void deleteRecruitment(UUID id) {
         recruitments.delete(draft(id));
-        recruitments.flush();
+        flushDelete(recruitments::flush, "The recruitment still has official documents.");
     }
 
     @Transactional

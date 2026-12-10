@@ -30,3 +30,10 @@
 - Catalog writes and administrative reads require ADMIN authorization at the security filter and controller. Cookie-authenticated writes use existing CSRF protection.
 - Anonymous GET access covers the public job list and job detail. Both queries require a published recruitment. Draft and missing post IDs return the same public response.
 - Official links accept absolute HTTP(S) URLs without credentials. The server stores them as data. Administrators verify provenance before publication.
+
+## Implemented in v0.5.0
+
+- Private document metadata, status, and page queries require the uploader's account. Administrator routes only resolve official documents. Both upload routes retain the existing JWT and cookie CSRF rules.
+- Uploads validate multipart MIME, signature, filename, and size before saving. PostgreSQL serializes per-account quota enforcement and tracks upload counts. Extraction limits pages and text and uses one scheduled worker per instance.
+- The adapter stores files outside the web root with generated names. The API exposes neither original file paths nor raw PDF download routes. The backend stores official URLs as provenance and does not fetch them.
+- Processing records carry sanitized failure codes. Application logs exclude PDF content and user filenames.

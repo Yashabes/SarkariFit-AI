@@ -6,6 +6,7 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.5.0** adds private and official PDF intake, background text extraction, per-page results, and OCR review status.
 - **v0.4.0** adds administrator-managed recruitment notices and posts, publication controls, and a public job catalog.
 - **v0.3.0** adds candidate profiles, qualifications, experience, and preferences.
 - **v0.2.0** — JWT authentication, rotating hashed refresh tokens, RBAC (`USER`, `ADMIN`), email verification & password reset lifecycle with local Mailpit SMTP capture, cookie CSRF protection, and auth rate limiting (built on the `v0.1.0` Spring Boot + PostgreSQL/pgvector foundation).
@@ -125,6 +126,12 @@ Flyway applies V3 on startup. Existing accounts can use the candidate APIs immed
 Browse published posts at `GET /api/v1/jobs` and open a specific post at `GET /api/v1/jobs/{id}`. An administrator can create organizations, sources, recruitment notices, and posts, then publish a notice after checking its official details. See the [API reference](docs/api.md#recruitment-catalog) for example requests and search filters.
 
 Flyway applies V4 on startup. The catalog starts empty and is populated through the administrator API.
+
+## PDF uploads
+
+Send a multipart PDF to `POST /api/v1/documents` with your access token. An admin can upload an official PDF linked to a recruitment at `POST /api/v1/admin/documents`. Both return a status URL to poll. See the [document API](docs/api.md#document-upload-and-processing) for metadata, page retrieval, and validation.
+
+Flyway applies V5 on startup. Docker Compose stores PDFs in the existing `sarkarifit_storage` volume. The local backend uses `APP_STORAGE_LOCAL_ROOT` (default `./data/storage`, relative to the backend working directory). Defaults allow 10 MiB per file, 250 pages per PDF, 10 upload attempts per account per minute, and 50 stored PDFs per account. Keep the multipart request limit above the file limit to allow form overhead.
 
 ## Timezone Configuration
 

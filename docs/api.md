@@ -1,9 +1,9 @@
-# API Reference — SarkariFit AI (v0.4.0)
+# API Reference — SarkariFit AI (v0.5.0)
 
 Base path for application endpoints: `/api/v1`
 
 Error responses follow **RFC 9457 (`application/problem+json`)** with custom extensions:
-- `errorCode`: Machine-readable enum (`VALIDATION_ERROR`, `MALFORMED_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `RESOURCE_NOT_FOUND`, `BUSINESS_RULE_VIOLATION`, `CONFLICT`, `RATE_LIMIT_EXCEEDED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`)
+- `errorCode`: Machine-readable enum (`VALIDATION_ERROR`, `MALFORMED_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `RESOURCE_NOT_FOUND`, `BUSINESS_RULE_VIOLATION`, `CONFLICT`, `RATE_LIMIT_EXCEEDED`, `PAYLOAD_TOO_LARGE`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`)
 - `timestamp`: UTC ISO-8601 timestamp
 - `requestId`: Correlation ID matching `X-Request-Id` response header
 - `fieldErrors` (validation failures only): Array of `{ "field": "...", "message": "..." }`
@@ -93,3 +93,21 @@ Use an ADMIN bearer token or an authenticated admin session with the CSRF header
 Recruitments start as drafts. Publishing requires at least one post. The admin verifies the official details before invoking publish. To change or delete a published notice or post, unpublish the notice first. Source and recruitment organization IDs and post recruitment IDs are fixed on creation. A notice can supply an optional `sourceId` from its organization.
 
 Invalid JSON or DTO inputs return 400. Invalid dates, links, or age ranges without a cutoff return 422. Duplicate keys, referenced-parent deletions, or edits to published notices or posts return 409. Omitted or null application dates and rule facts remain unknown. Links must use absolute HTTP(S) URLs without embedded credentials.
+
+## Document upload and processing
+
+Paths below are relative to `/api/v1`. Use a bearer token or a cookie session with the CSRF header on uploads.
+
+| Method | Path | Access and response |
+|---|---|---|
+| POST | `/documents` | Authenticated private upload. Multipart part `file` |
+| POST | `/admin/documents` | ADMIN official upload. Multipart fields `file`, `recruitmentId`, `officialUrl`, and optional `publicationDate` (ISO date) |
+| GET | `/documents/{id}`, `/admin/documents/{id}` | Private owner or ADMIN official scope. Returns metadata |
+| GET | Both paths with `/status` | Returns current processing state, attempts, page count when available, error code, and update timestamp |
+| GET | Both paths with `/pages/{number}` | Returns one-based page number, text, and `ocrRequired` after extraction |
+
+Uploads return 202 with `documentId` and `statusUrl` and set the `Location` header to the status resource. For example, use `curl -H "Authorization: Bearer <token>" -F "file=@notice.pdf;type=application/pdf" http://localhost:8080/api/v1/documents`. Official files are associated with an existing recruitment and prevent deletion of that recruitment while linked. The URL is stored without a server-side fetch.
+
+Status moves from `PENDING` to `PROCESSING`, then `SUCCEEDED`, `FAILED`, or `NEEDS_REVIEW`. Temporary failures can return the job to `PENDING` for a bounded retry. An image-only, blank, or apparently garbled page returns empty text with `ocrRequired: true`. A document with any such page is marked `NEEDS_REVIEW` with `OCR_REQUIRED`. Corrupt or encrypted PDFs and documents beyond page or extraction limits finish as `FAILED`.
+
+Missing multipart fields return 400, unauthorized admin access returns 401 or 403, and missing or inaccessible scoped records and pages return 404. Duplicate uploads within the same scope and account quota exhaustion return 409. Oversized requests return 413. Bad signatures, MIME types, filenames, and official URLs return 422. Rate-limited uploads return 429.

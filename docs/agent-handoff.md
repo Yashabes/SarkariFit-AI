@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.4.0 adds the recruitment catalog to the v0.3.0 candidate backend. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `7ee10bc` is the tagged v0.3.0 baseline containing the foundation, authentication, and candidate APIs.
+V0.5.0 adds PDF intake and text extraction to the recruitment catalog. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `cffd631` is the tagged v0.4.0 baseline containing the foundation, authentication, candidate, and recruitment APIs.
 
 ## Implementation notes
 
@@ -13,9 +13,13 @@ V0.4.0 adds the recruitment catalog to the v0.3.0 candidate backend. The source 
 - V4 adds organizations, sources, notices, job posts, and typed rule data. The notice row is the publication boundary and lock target. Posts have their own IDs and codes. A publication timestamp is required by both public job queries.
 - Source and official links are stored without fetching them. Administrators confirm provenance before publishing. Dates are inclusive calendar days in India. Missing facts stay nullable, and application status is independent of eligibility. Future modules can use stable recruitment and post IDs when adding document and evidence associations.
 
+- V5 adds document metadata, pages, jobs, and upload counters. Private routes filter by owner and scope. Admin routes filter by official scope. Official document metadata links to an existing recruitment without changing its publication state.
+- PDFBox extracts text locally. Pages use one-based numbers. Readable text remains available when another page needs OCR. The worker claims one PostgreSQL job at a time using a lease and a claim token. Page inserts and the terminal state commit together.
+- The local storage adapter uses generated UUID keys. All worker instances serving the same database need access to the same storage root. Compose uses the existing named volume. Keep stored blobs and PostgreSQL data together when backing up.
+
 ## Known limits
 
-The catalog starts empty. It relies on manual creation and verification, and it stores baseline eligibility facts without evaluating candidates. Publication applies to all posts in a notice together. Document uploads, PDF extraction, automatic discovery, structured rule evaluation, and amendment versioning are later milestones.
+The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, structured AI extraction, document revision history, raw downloads, and document deletion are outside this release. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
 
 ## Run and verify
 
@@ -23,4 +27,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.5.0 introduces the storage abstraction, official/admin and private user uploads, PDF text extraction, page metadata, and processing jobs. Validate file type and size, preserve ownership, and handle invalid or scanned PDFs. Begin only when explicitly requested.
+V0.6.0 introduces Spring AI provider configuration, structured extraction with validated DTOs and evidence, and a basic admin review gate. Use stored page numbers and official URL provenance, and keep extracted facts separate from verified facts. Begin only when explicitly requested.

@@ -15,8 +15,10 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
   - `com.sarkarifit.profile` owns candidate profiles, qualifications, experience, and preferences.
 - Implemented in `v0.4.0`:
   - `com.sarkarifit.recruitment` owns manual catalog administration and public job discovery.
+- Implemented in `v0.5.0`:
+  - `com.sarkarifit.document` handles scoped intake and PDF processing. `com.sarkarifit.storage` provides the local storage adapter.
 - Planned feature packages (added incrementally per milestone):
-  - `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `storage`.
+  - `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`.
 
 ## Key Design Decisions
 
@@ -45,3 +47,9 @@ Profile, qualification, experience, and job preference writes advance the profil
 A recruitment notice is the publication boundary for its posts. The catalog service locks the notice row during publication, withdrawal, and draft or post changes. Public repository queries require a publication timestamp for both search and detail. Search applies filters and stable pagination in PostgreSQL.
 
 Eligibility facts are typed nullable inputs per post. Application availability is computed from inclusive calendar dates in `Asia/Kolkata` using the injected clock. Availability and future candidate eligibility are independent. Source records and official URLs are entered by administrators for manual verification.
+
+### v0.5.0
+
+The document service stores files behind `StorageService` using generated UUID keys. A PostgreSQL transaction records metadata and a pending job after the file is saved and cleans up the blob after a known rollback.
+
+One scheduled worker per backend instance uses PostgreSQL JDBC queries to claim jobs with `FOR UPDATE SKIP LOCKED`. A five-minute lease allows another worker to reclaim interrupted work. Claim tokens keep stale workers from writing results, and page writes commit with the final job state. The worker extracts text locally with Apache PDFBox and applies page and text limits. A document with unreadable pages retains its readable pages and moves to review.

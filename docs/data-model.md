@@ -34,3 +34,10 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 - `recruitments` stores an official notice and an optional source from the same organization. Notice numbers are unique per organization, case-insensitively. A null `published_at` represents a draft.
 - `job_posts` has distinct post codes within each recruitment. Each post stores a category, optional location, vacancy count, official application URL, and inclusive application dates. Deleting a draft notice cascades to its posts.
 - `eligibility_rules` stores nullable age bounds and cutoff, qualification level and details, experience months, nationality, domicile, additional requirements, and a reference within the official notice. Rule facts are scoped to one post. Check constraints enforce valid age bounds and date ordering.
+
+### `V5__init_document_ingestion.sql`
+
+- `documents` stores UUID, uploader, scope, filename, size, SHA-256, and creation time. Official records also store recruitment, official URL, and optional publication date. Scoped unique indexes deduplicate private uploads per owner and official uploads per recruitment.
+- `document_pages` stores one-based page numbers, extracted text, and an OCR flag.
+- `ingestion_jobs` stores one job per document, with state, attempts, availability, lease, claim token, page count, and a sanitized error code.
+- `document_upload_rates` stores the current minute bucket and count per account.

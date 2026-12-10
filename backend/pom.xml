@@ -13,7 +13,7 @@
 
     <groupId>com.sarkarifit</groupId>
     <artifactId>sarkarifit-backend</artifactId>
-    <version>0.4.0</version>
+    <version>0.5.0</version>
     <name>SarkariFit AI Backend</name>
     <description>Independent government recruitment intelligence and eligibility advisory platform backend</description>
 
@@ -25,6 +25,11 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
         <!-- Web & Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

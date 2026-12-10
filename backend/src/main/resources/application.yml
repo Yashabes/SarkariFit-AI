@@ -1,6 +1,11 @@
 spring:
   application:
     name: sarkarifit-backend
+  servlet:
+    multipart:
+      max-file-size: ${APP_DOCUMENT_MAX_FILE_SIZE:10MB}
+      max-request-size: ${APP_DOCUMENT_MAX_REQUEST_SIZE:11MB}
+      resolve-lazily: true
   datasource:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
     username: ${DB_USERNAME}
@@ -73,8 +78,16 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  storage:
+    local-root: ${APP_STORAGE_LOCAL_ROOT:./data/storage}
+  documents:
+    max-file-size: ${APP_DOCUMENT_MAX_FILE_SIZE:10MB}
+    max-pages: ${APP_DOCUMENT_MAX_PAGES:250}
+    max-per-account: ${APP_DOCUMENT_MAX_PER_ACCOUNT:50}
+    uploads-per-minute: ${APP_DOCUMENT_UPLOADS_PER_MINUTE:10}
+    poll-delay: ${APP_DOCUMENT_POLL_DELAY:2000}
   service-name: sarkarifit-backend
-  version: 0.4.0
+  version: 0.5.0
   disclaimer: "SarkariFit AI is an independent advisory platform and is not affiliated with any government body. Always verify details on official recruitment portals."
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   mail:

@@ -28,7 +28,8 @@ desktop.ini
 logs/
 *.log
 data/
-storage/
+/storage/
+/backend/storage/
 
 # Node / Frontend (future milestones)
 node_modules/
