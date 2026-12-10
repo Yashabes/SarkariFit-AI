@@ -6,6 +6,8 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.9.0** adds English and Hindi citation chat for published recruitment posts and private PDFs, backed by PostgreSQL vector retrieval.
+
 - **v0.8.0** adds personalized job recommendations and future eligibility scenarios using deterministic rules.
 - **v0.7.0** adds deterministic candidate eligibility for published posts, configurable official rules, and cited explanations.
 - **v0.6.0** adds Spring AI extraction from official PDFs, cited draft facts, and administrator review before document-backed publication.
@@ -149,6 +151,12 @@ Flyway applies V7 on startup. An administrator can configure a cited eligibility
 ## Recommendations and future eligibility
 
 Flyway applies V8 on startup. Save job preferences and candidate facts, then call `GET /api/v1/jobs/recommended` with your access token. Recommendations provide official links, preference reasons, eligibility explanations, and missing profile inputs. Use `POST /api/v1/eligibility/scenarios` to compare current eligibility with a future date and explicitly stated qualifications or continuing employment. See the [recommendation API](docs/api.md#personalized-recommendations-and-scenarios).
+
+## Citation chat
+
+Flyway applies V9 on startup. To enable the OpenAI adapter, set `APP_RAG_ENABLED=true` and `OPENAI_API_KEY` in your local environment or Compose `.env`. With the backend running directly, export those values in the shell before starting Maven. Chat defaults to `gpt-4o-mini` and indexes passages with `text-embedding-3-small` at 1536 dimensions. The app starts with chat disabled by default. Structured extraction has its own switch.
+
+Use `POST /api/v1/chat/sessions` with a published `postId` or a private `documentId` and `allowPrivateDocumentProcessing: true`. Ask questions through `POST /api/v1/chat/sessions/{id}/messages` and read history with `GET /api/v1/chat/sessions/{id}`. The first question may build the index. Private chat sends selected document text to OpenAI after recognizable identifiers are redacted. Use documents and questions you are permitted to share with the provider. See the [citation chat API](docs/api.md#citation-chat).
 
 ## Timezone Configuration
 

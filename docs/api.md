@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.8.0)
+# API Reference — SarkariFit AI (v0.9.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -207,3 +207,16 @@ Example scenario body with illustrative dates:
 ```
 
 The scenario date must be today or later in India. Up to ten projected qualifications may be added, each with a completion date between today and the scenario date. Continuing employment is opt-in. With the option off, current jobs accrue through today. Existing qualifications do not automatically become completed. The response contains `current`, `projected`, and the assumptions used. Each result shows application status independently, and all official policy cutoff dates stay fixed. Both endpoints require authentication and return `Cache-Control: no-store`. Cookie-authenticated scenario requests require CSRF. Draft and missing scenario posts return 404.
+
+
+## Citation chat
+
+| Method and route | Behavior |
+|---|---|
+| `POST /api/v1/chat/sessions` | Creates an owner-only session and returns 201 with a Location header. Supply exactly one `postId` or `documentId`. A private PDF also requires `allowPrivateDocumentProcessing: true`. |
+| `GET /api/v1/chat/sessions/{id}` | Returns the session and turns from the currently accessible evidence version. A withdrawn post or inaccessible session returns 404. |
+| `POST /api/v1/chat/sessions/{id}/messages` | Accepts `{"question":"Which form is required?","language":"EN","includeEligibility":false}`. Questions are limited to 1,000 characters. The language is `EN` or `HI`. Set `includeEligibility` only for a post. |
+
+All routes require authentication and use `Cache-Control: no-store`. Cookie-authenticated writes require CSRF. The answer includes an `outcome` of `ANSWERED`, `INSUFFICIENT_EVIDENCE`, or `CONFLICTING_EVIDENCE`, a text response, and citation objects with document ID, review ID for official documents, document title, one-based page, section, verbatim quote, and an official URL when available. Private document citations have no official URL. Optional eligibility includes Java's `status` and the independent `applicationStatus`.
+
+Missing, unreviewed, or low-similarity evidence can produce an abstention. Invalid source selections or consent return 422, concurrent turns or a changed source return 409, account request limits return 429, and disabled or temporarily unavailable providers return 503. Each session accepts up to 30 questions. Historical answers from superseded sources stay out of the history and follow-up context. The API retains the session's total turn count across source versions.

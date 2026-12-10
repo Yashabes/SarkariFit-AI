@@ -5,6 +5,14 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-11
+
+### Added
+
+- Owner-scoped chat sessions and English/Hindi replies with source page, section, exact quote, and official document URL where available.
+- Flyway V9 with pgvector chunk storage, active-version and post filtering, and version-scoped chat history.
+- Opt-in Spring AI chat and embedding providers, similarity thresholds, abstention for missing or conflicting evidence, and optional Java eligibility summaries for published posts.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added

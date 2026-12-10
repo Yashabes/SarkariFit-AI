@@ -48,6 +48,12 @@
 - Added V8 job match caching keyed to candidate and rule revisions, with post-commit invalidation after candidate changes.
 - Added read-only scenarios for explicitly projected qualifications and continuing work with fixed official policy dates.
 
+### v0.9.0 — Citation-Based Chat and pgvector Retrieval
+
+- Added V9 with scoped vector indexes, chat sessions and turns, and per-account rate limits.
+- Added private PDF retrieval with explicit provider consent and selected-post official retrieval from the approved extraction effective at publication.
+- Added English/Hindi answers, validated citations, abstention, and optional deterministic eligibility. Chat indexing is lazy and uses the current source revision.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -129,13 +135,25 @@ The suite applied V1–V7 and added eight evaluator unit tests and two API and p
 
 The suite applied V1–V8 to fresh PostgreSQL 16 with pgvector. Five new integration tests cover ranking, filters, preferences, paging and its shortlist limit, owner isolation, cache invalidation, publication and policy changes, and scenarios with fixed official cutoffs and no writes.
 
+## Test & Verification Results (v0.9.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | From `backend/`, `.\mvnw.cmd -B clean package` | 67 passed, 0 failed, 0 errors, 0 skipped. Built `sarkarifit-backend-0.9.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values, extraction and RAG disabled | Passed |
+| Backend image | `docker compose build backend` | Passed |
+| Docker upgrade | Started v0.8.0 on isolated PostgreSQL 16 with pgvector, then started the v0.9.0 image against the same database | V9 applied, `vector(1536)` was present, readiness was UP, prior account and published post remained accessible, and chat returned 503 with the provider disabled. |
+| Live OpenAI requests | Optional provider smoke test | Unverified. Tests use a deterministic provider fixture or mocked Spring AI models. |
+
+The full suite applied V1–V9 to PostgreSQL 16 with pgvector. Five chat integration tests and three unit tests cover ownership, scope, index reuse, stale and withdrawn sources, citation validation, abstention, multilingual chunking, and adapter configuration. A full run also found a time-dependent authentication rate-limit test. Its fixture now uses a fixed clock, and the full rerun passed.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V8 for recommendation match caching. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V9 for citation chat and pgvector storage. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.9.0` – `v0.18.0`: pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.10.0` – `v0.18.0`: hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

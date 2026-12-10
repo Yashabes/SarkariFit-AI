@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.8.0 adds personalized recommendations and future eligibility scenarios. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `28cf678` is the tagged v0.7.0 deterministic eligibility baseline.
+V0.9.0 adds citation chat and pgvector retrieval. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `2608129` is the tagged v0.8.0 baseline.
 
 ## Implementation notes
 
@@ -26,7 +26,13 @@ V0.8.0 adds personalized recommendations and future eligibility scenarios. The s
 - V8 adds `job_matches` as a replaceable cache. Recommendation requests shortlist up to 200 posts in PostgreSQL, evaluate with the existing eligibility engine, then paginate by eligibility tier, preference fit, deadline, and post ID. A changed profile revision or rule fingerprint causes a fresh calculation. Each request filters against current publication state.
 - Scenarios are read-only and hold the published rule and cutoff dates fixed. Explicit qualifications are projected as completed on the supplied dates. Ongoing work extends only when requested. Scenario inputs and results do not update candidate records.
 
+- V9 adds chat sessions, version-scoped turns, per-account rate counters, and pgvector indexes. Private data requires owner access and explicit provider consent. Official indexing uses only approved, post-specific evidence and shared notice fields. Document UUID and extraction run UUID together identify an official evidence version. Publication, latest document, and latest review are rechecked before a response is saved.
+- Indexes are populated on the first question under a transaction-scoped advisory lock. The index identity includes the embedding model, chunk settings, and algorithm revision. Keep `text-embedding-3-small` and 1536 dimensions paired with V9. A dimension change requires a forward migration and reindex. The SQL search uses exact cosine distance within a bounded scope. It is intentionally small enough to use the scope and chunk B-tree keys.
+- Prior questions can clarify follow-ups only within the current evidence version. Historical versions stay in PostgreSQL and are excluded from the history API. The provider sees redacted content and, when requested, only the Java eligibility and application statuses. No candidate facts or previous generated answers are inserted into prompts.
+
 ## Known limits
+
+The first answer may take longer while the index is built. Chat handles up to 60,000 text characters and 400 chunks per source, with up to 30 questions per session and six retrieved chunks per answer. Private chat skips pages flagged for OCR. Official chat covers reviewed quotes, so unreviewed details can lead to abstention. Quoted evidence and numeric tokens are checked by the server. Generated prose can still misinterpret a source. Recognizable identifiers are redacted, and consent is required before sharing private text with OpenAI.
 
 Recommendation rank is scoped to the bounded shortlist. Narrow the filters when it is truncated. Technical focus uses the current category labels. Profile-triggered refresh happens on the next recommendation request. Admins create eligibility policies from verified official evidence. Free-text requirements and legacy gaps require manual verification. Final-year declarations are self-reported and eligibility remains advisory. The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, document revision history, raw downloads, and document deletion are outside this release. Extraction accepts only successfully processed official PDFs with up to 60,000 source characters. Reviewers handle semantic accuracy and apply catalog changes manually. Provider redaction covers recognizable identifier patterns. Submit only official PDFs that are appropriate to share with the provider. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
 
@@ -36,4 +42,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.9.0 introduces pgvector embeddings, metadata-filtered RAG, scoped chat sessions, and citations. Preserve document ownership and verified version boundaries, and test cross-user and wrong-version retrieval. Begin only when explicitly requested.
+V0.10.0 introduces hierarchical whole-document summarization, personal and general summary modes, version-aware caching, and a long-document fixture with late-page citations. Preserve private ownership and official publication boundaries. Begin only when explicitly requested.

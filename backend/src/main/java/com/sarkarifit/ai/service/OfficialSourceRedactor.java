@@ -3,7 +3,7 @@ package com.sarkarifit.ai.service;
 import com.sarkarifit.ai.provider.ExtractionProvider.SourcePage;
 import java.util.regex.Pattern;
 
-final class OfficialSourceRedactor {
+public final class OfficialSourceRedactor {
 
     private static final Pattern EMAIL = Pattern.compile(
             "(?i)(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}");
@@ -16,10 +16,14 @@ final class OfficialSourceRedactor {
     private OfficialSourceRedactor() {}
 
     static SourcePage redact(SourcePage page) {
-        String text = EMAIL.matcher(page.text()).replaceAll("[REDACTED EMAIL]");
+        return new SourcePage(page.page(), redactText(page.text()));
+    }
+
+    public static String redactText(String source) {
+        String text = EMAIL.matcher(source).replaceAll("[REDACTED EMAIL]");
         text = INDIAN_MOBILE.matcher(text).replaceAll("[REDACTED PHONE]");
         text = GROUPED_AADHAAR.matcher(text).replaceAll("[REDACTED IDENTIFIER]");
         text = PAN.matcher(text).replaceAll("[REDACTED IDENTIFIER]");
-        return new SourcePage(page.page(), text);
+        return text;
     }
 }

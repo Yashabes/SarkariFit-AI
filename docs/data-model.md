@@ -56,3 +56,10 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 
 - `job_matches` is a replaceable cache keyed by candidate and post. Entries contain the profile version, rule fingerprint, India evaluation date, and the deterministic decision including cited explanations. Both foreign keys cascade on deletion.
 - The existing published catalog and normalized preference tables drive the shortlist. An application deadline index supports shortlist queries. Scenario requests use the same policy and candidate facts without writing a scenario record.
+
+
+### `V9__init_citation_rag.sql`
+
+- `rag_indexes` scopes immutable indexing results to a document, optional official review and post, and index configuration. `rag_chunks` stores page, section, redacted excerpt, and a `vector(1536)`. The compound scope key and chunk primary key bound exact cosine search to the relevant index.
+- `chat_sessions` binds the authenticated owner to exactly one private document or official post. `chat_messages` stores one redacted question and JSON answer per turn, with the evidence version used for history and follow-up filtering. Deleting a referenced document or post cascades through its dependent session or index where applicable.
+- `chat_rates` stores a fixed one-minute account budget for creating sessions and asking questions.

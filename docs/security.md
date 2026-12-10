@@ -54,3 +54,11 @@
 
 - Recommendation and scenario routes require authentication. User IDs come from the principal and the recommendation cache is keyed by account. Candidate responses use no-store caching.
 - Scenarios accept temporary assumptions through a CSRF-protected write route and evaluate them in a read-only transaction. Candidate data stays inside the backend and the published catalog is the source of the rules.
+
+
+## Implemented in v0.9.0
+
+- Authenticated chat sessions and private PDFs require owner access. Private processing requires explicit consent before indexing may send text to OpenAI. The existing cookie CSRF protection applies to chat writes.
+- Official answers require a published post and the currently approved official source effective at publication. SQL filters the exact document, review, and post. The service rechecks the active source before saving an answer. Prior turns from superseded versions are excluded from the history API and model context.
+- The adapter keeps source excerpts and user questions in an untrusted JSON user message, disables model tool execution, and accepts citations only when IDs and exact quotes match retrieved passages. Citation links come from stored official metadata.
+- Recognizable contact and identifier patterns are redacted before provider submission. The optional personalized context contains only deterministic eligibility and application status. Prompts and private excerpts are excluded from application metrics. Account budgets, source and context limits, and provider timeouts bound requests.
