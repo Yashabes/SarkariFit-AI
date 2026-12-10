@@ -19,8 +19,10 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
   - `com.sarkarifit.document` handles scoped intake and PDF processing. `com.sarkarifit.storage` provides the local storage adapter.
 - Implemented in `v0.6.0`:
   - `com.sarkarifit.ai` provides the Spring AI provider adapter, typed extraction, source validation, and admin review.
+- Implemented in `v0.7.0`:
+  - `com.sarkarifit.eligibility` evaluates cited Java rules against the signed-in candidate and stores the latest decision.
 - Planned feature packages (added incrementally per milestone):
-  - `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`.
+  - `recommendation`, `discovery`, `notification`, `tracker`.
 
 ## Key Design Decisions
 
@@ -61,3 +63,9 @@ One scheduled worker per backend instance uses PostgreSQL JDBC queries to claim 
 Spring AI 1.1.8 generates the response schema from the Java notice facts record and calls OpenAI through an opt-in provider adapter. The worker processes one queued run at a time outside a database transaction. PostgreSQL claims a run with `FOR UPDATE SKIP LOCKED`. Requests use bounded input and output, a connection and read timeout, and one provider attempt. A stale processing run fails after two minutes when the worker resumes polling. Administrators can submit another run after a failure.
 
 The validator requires a matching source quotation for each fact and checks numeric and date consistency. The admin supplies the fingerprint of the draft they reviewed and records an approval or rejection with a reason. Corrections and approved data are stored separately from the model response. The existing publish transaction checks the latest official PDF and latest extraction approval against the current catalog fingerprint. Document attachment, extraction submission, approval, and catalog publication coordinate using the recruitment row lock. Notices without an official PDF still use the explicit manual publish action.
+
+### v0.7.0
+
+Admins enter typed rules with evidence while a post is a draft. The policy and its source document ID contribute to the existing V6 review fingerprint when a policy exists. Old snapshots retain their fingerprint for posts without a policy. A newer official PDF requires the policy citations to be checked against the newer source before republication.
+
+Candidate evaluation reads the published post and its policy and uses the existing account lock to obtain a consistent profile, qualification, and experience snapshot. Java evaluates the rule tree. The latest decision keeps the profile version, rule fingerprint, evaluation time, and cited results. The eligible status is independent of the published post's application window.

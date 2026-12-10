@@ -43,3 +43,9 @@
 - Provider access is disabled by default. When enabled, only page text and page numbers from the latest, successfully processed official PDF enter the provider request. Private PDFs and candidate data remain outside this workflow. Recognizable email addresses, Indian mobile numbers, and common PAN and grouped Aadhaar patterns are masked before submission. Original pages are used to validate citations.
 - Source text is passed as untrusted data in a separate message. The integration exposes no model tools. Every proposed fact needs a verified page quotation, and an administrator must confirm the draft and resolve conflicts before publication.
 - Provider requests, responses, and credentials are excluded from application extraction logs. Raw responses, validated proposals, and reviewed snapshots have separate storage. Admin endpoints expose the review record and keep raw provider output internal.
+
+## Implemented in v0.7.0
+
+- Eligibility is evaluated for the authenticated user. The candidate endpoint accepts a post ID and derives ownership from the principal. Results are marked private with no-store caching.
+- Only administrators can configure a policy, and writes require a draft post and retain the existing JWT and cookie CSRF rules. Published candidates cannot access draft posts through eligibility.
+- A document-backed citation must match the stored official page. Evaluation uses the candidate profile inside the backend and sends no data to any AI provider. Stored explanations avoid raw candidate identifiers and measurements.

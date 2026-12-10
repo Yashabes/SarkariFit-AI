@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.6.0)
+# API Reference — SarkariFit AI (v0.7.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -129,3 +129,55 @@ Runs progress through `PENDING`, `PROCESSING`, and `NEEDS_REVIEW` or `FAILED`. A
 For approval, submit `{"decision":"APPROVE","reason":"Checked the notice pages and current catalog draft","catalogFingerprint":"<fingerprint>"}`. To correct the proposal, include a complete replacement `facts` object in the same request. Its citations and consistency are checked again. A rejection takes `{"decision":"REJECT","reason":"Conditions could not be verified"}`. The reviewed post names must match the draft titles. Populated catalog vacancy counts, notice number, application dates and links, and age bounds require matching cited facts.
 
 Review preserves the approved facts and exact draft snapshot. The existing publish endpoint returns 409 if the latest official PDF or latest extraction lacks approval for the current draft. A later draft edit invalidates the previous approval. Approval records verified data without applying model edits automatically. Existing published notices stay visible until an admin withdraws them.
+
+## Deterministic candidate eligibility
+
+| Method | Path relative to `/api/v1` | Behavior |
+|---|---|---|
+| GET | `/jobs/{postId}/eligibility` | Evaluate the signed-in candidate for a published post. Draft and missing posts return 404 |
+| GET | `/admin/posts/{postId}/eligibility-policy` | Read the configured policy, source document ID, and rule fingerprint |
+| PUT | `/admin/posts/{postId}/eligibility-policy` | Replace the draft policy. Published posts return 409 |
+| DELETE | `/admin/posts/{postId}/eligibility-policy` | Remove the configured draft policy. Returns 204 |
+
+The candidate response includes `postId`, `status`, `applicationStatus`, `profileVersion`, `ruleVersion`, `evaluatedAt`, and the `mandatory` and `optional` checks. A check returns its outcome, explanation, evidence, and any child checks. Evidence carries the official URL and, where available, the document ID, page, section, and quote. The latest result is stored for the authenticated account. Candidate responses use `Cache-Control: no-store`.
+
+| Status | Meaning |
+|---|---|
+| `ELIGIBLE` | Mandatory requirements are met |
+| `CONDITIONALLY_ELIGIBLE` | An explicit conditional route applies, subject to the stated proof deadline |
+| `NOT_ELIGIBLE` | A mandatory requirement fails and no applicable alternative can satisfy it |
+| `NEEDS_VERIFICATION` | The policy, a candidate fact, or an official requirement needs verification |
+
+Example manual policy for a draft post. The section references are synthetic.
+
+```json
+{
+  "mandatory": {
+    "type": "GROUP", "operator": "ALL",
+    "rules": [
+      {
+        "type": "AGE", "cutoff": "2026-01-01", "minimum": 18, "maximum": 27,
+        "allowStacking": false, "evidence": {"section": "Age limits"},
+        "relaxations": [
+          {"extraYears": 3, "categories": ["OBC_NCL"], "evidence": {"section": "Age relaxation table"}}
+        ]
+      },
+      {
+        "type": "EDUCATION", "levels": ["UG"], "branches": ["Civil Engineering"],
+        "completionCutoff": "2026-06-01", "finalYearProofBy": "2026-12-31",
+        "evidence": {"section": "Qualifications"}
+      }
+    ]
+  },
+  "optional": []
+}
+```
+
+`GROUP` combines rules using `ALL` or `ANY`. Every leaf and relaxation requires evidence. With an official PDF attached, include its one-based `page` and a quotation that occurs on that page. For a manually maintained notice, set the official notice URL in the recruitment and provide a `section` reference. Optional checks leave the overall status unchanged.
+
+- `AGE` uses an official `cutoff` and inclusive bounds. `leapBirthday` accepts `FEBRUARY_28` or `MARCH_1` (default). A relaxation can specify categories, disability, minimum disability percentage, and ex-serviceman status. Its stated conditions combine with AND. The greatest applicable upper-age extension is used unless the official rule explicitly permits stacking.
+- `EDUCATION` uses explicit accepted levels, degree names, and branches. All criteria within a leaf apply to one qualification. Use `ANY` for alternative or equivalent paths. The qualification create and replace APIs now accept nullable `finalYear` for pursuing qualifications. A conditional path requires `finalYear: true` and an expected completion date on or before the policy's `finalYearProofBy`.
+- `EXPERIENCE` uses an official `cutoff` and either `minimumMonths` or `minimumDays`. It can limit accepted sectors or exact role names. Overlapping periods count once. Days count inclusively, and months count as completed calendar months per merged interval. Ongoing work accrues through the earlier of the cutoff or today.
+- `ATTRIBUTE` accepts `NATIONALITY`, `DOMICILE`, or `GENDER` and a list of accepted values. `PHYSICAL` accepts `HEIGHT_CM`, `WEIGHT_KG`, `CHEST_UNEXPANDED_CM`, `CHEST_EXPANDED_CM`, and `CHEST_EXPANSION_CM`, with inclusive minimum or maximum bounds. `MANUAL` records a requirement that needs verification.
+
+Posts without a configured policy remain evaluable. Known standalone baseline checks can identify failures, and the complete eligibility requirements still need verification. Document-backed legacy posts require a structured policy for a definitive result.

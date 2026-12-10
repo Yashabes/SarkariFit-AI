@@ -58,6 +58,9 @@ public class QualificationEntity {
     @Column(name = "cgpa", precision = 4, scale = 2)
     private BigDecimal cgpa;
 
+    @Column(name = "final_year")
+    private Boolean finalYear;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -83,6 +86,7 @@ public class QualificationEntity {
             LocalDate expectedCompletionDate,
             BigDecimal percentageMarks,
             BigDecimal cgpa,
+            Boolean finalYear,
             Instant now) {
 
         QualificationEntity entity = new QualificationEntity();
@@ -98,6 +102,7 @@ public class QualificationEntity {
                 expectedCompletionDate,
                 percentageMarks,
                 cgpa,
+                finalYear,
                 now);
         return entity;
     }
@@ -112,6 +117,7 @@ public class QualificationEntity {
             LocalDate expectedCompletionDate,
             BigDecimal percentageMarks,
             BigDecimal cgpa,
+            Boolean finalYear,
             Instant now) {
 
         this.level = level;
@@ -123,6 +129,7 @@ public class QualificationEntity {
         this.expectedCompletionDate = expectedCompletionDate;
         this.percentageMarks = percentageMarks;
         this.cgpa = cgpa;
+        this.finalYear = finalYear;
         this.updatedAt = now;
     }
 
@@ -176,6 +183,10 @@ public class QualificationEntity {
 
     public BigDecimal getCgpa() {
         return cgpa;
+    }
+
+    public Boolean getFinalYear() {
+        return finalYear;
     }
 
     public Instant getCreatedAt() {

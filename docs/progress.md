@@ -36,6 +36,12 @@
 - Added optional OpenAI through Spring AI, a PostgreSQL extraction queue, and typed notice facts with per-field evidence.
 - Added administrator review, correction, rejection, audit history, and publication checks for the latest official PDF and current draft.
 
+### v0.7.0 — Deterministic Candidate Eligibility
+
+- Added cited per-post policies and a Java evaluator with four eligibility statuses, optional checks, and AND/OR alternatives.
+- Added age, qualification, final-year, experience, nationality, domicile, and physical checks, with a manual verification outcome for unresolved requirements.
+- Added V7 and authenticated eligibility results with candidate and rule versions, evidence, and separate application status.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -95,13 +101,24 @@ The suite applied V1–V5 on fresh PostgreSQL 16/pgvector. Six new document test
 
 The PostgreSQL suite migrated V1–V6 and exercised admin scope, queued extraction, cited facts, unsupported output, conflicting dates, corrected approval, rejection, and publication gating. The Spring AI unit test verifies the generated schema, tool configuration, and separation between instructions and untrusted document text. The integration suite also verified contact redaction before provider submission.
 
+## Test & Verification Results (v0.7.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | `cd backend`, `.\mvnw.cmd -B clean package` | 54 passed, 0 failed, 0 skipped. Built `sarkarifit-backend-0.7.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values | Passed |
+| Final backend image | `docker compose build backend` | Passed |
+| Docker upgrade | Started v0.6.0 with a published fixture, then upgraded the same database to v0.7.0 | Applied V7, reported readiness UP, and stored a private NEEDS_VERIFICATION result while preserving the separate CLOSED application status. |
+
+The suite applied V1–V7 and added eight evaluator unit tests and two API and persistence integration tests. Coverage includes leap birthdays, changed and inclusive cutoffs, conditional and stacked relaxations, qualification alternatives, final-year proof, incomplete facts, AND/OR precedence, overlapping work periods, physical bounds, official citations, and owner-scoped results. The first full run exposed competing document workers in different test contexts. Test-profile polling was delayed so the document tests exercise their own worker and storage fixture. The rerun passed.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V6 for extraction runs, approval data, and review history. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V7 for eligibility policies, final-year qualification flags, and evaluation results. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.7.0` – `v0.18.0`: Deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.8.0` – `v0.18.0`: Recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

@@ -22,6 +22,7 @@ public record QualificationResponse(
         LocalDate expectedCompletionDate,
         BigDecimal percentageMarks,
         BigDecimal cgpa,
+        Boolean finalYear,
         Instant updatedAt
 ) {
     public static QualificationResponse from(QualificationEntity entity) {
@@ -36,6 +37,7 @@ public record QualificationResponse(
                 entity.getExpectedCompletionDate(),
                 entity.getPercentageMarks(),
                 entity.getCgpa(),
+                entity.getFinalYear(),
                 entity.getUpdatedAt()
         );
     }

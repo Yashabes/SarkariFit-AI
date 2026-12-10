@@ -40,5 +40,7 @@ public record QualificationRequest(
 
         @DecimalMin(value = "0.00")
         @DecimalMax(value = "10.00")
-        BigDecimal cgpa
+        BigDecimal cgpa,
+
+        Boolean finalYear
 ) {}

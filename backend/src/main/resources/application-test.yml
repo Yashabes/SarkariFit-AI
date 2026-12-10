@@ -11,6 +11,10 @@ spring:
     port: 1025
 
 app:
+  documents:
+    # Different integration test contexts share the database but can have different storage roots.
+    # Document tests invoke the worker directly with their fixture storage.
+    poll-delay: 600000
   security:
     cookie:
       secure: false

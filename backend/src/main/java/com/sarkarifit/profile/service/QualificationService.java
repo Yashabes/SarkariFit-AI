@@ -64,6 +64,7 @@ public class QualificationService {
                 request.expectedCompletionDate(),
                 request.percentageMarks(),
                 request.cgpa(),
+                request.finalYear(),
                 now));
 
         profileService.bumpProfileVersion(userId, "QUALIFICATION_ADDED");
@@ -86,6 +87,7 @@ public class QualificationService {
                 request.expectedCompletionDate(),
                 request.percentageMarks(),
                 request.cgpa(),
+                request.finalYear(),
                 Instant.now(clock));
 
         QualificationEntity saved = qualificationRepository.save(entity);
@@ -113,6 +115,9 @@ public class QualificationService {
     private void validateQualification(QualificationRequest request) {
         LocalDate today = LocalDate.now(clock);
         if (request.status() == QualificationStatus.COMPLETED) {
+            if (request.finalYear() != null) {
+                throw new BusinessValidationException("Final-year status applies only to pursuing qualifications.");
+            }
             if (request.expectedCompletionDate() != null) {
                 throw new BusinessValidationException(
                         "Expected completion date cannot be set for a COMPLETED qualification.");

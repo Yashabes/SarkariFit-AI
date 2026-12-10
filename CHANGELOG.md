@@ -5,6 +5,15 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-11
+
+### Added
+
+- Deterministic Java eligibility checks for age cutoffs, category relaxations, education alternatives, final-year permission, experience, nationality, domicile, and physical requirements.
+- Per-post cited policies with mandatory and optional AND/OR groups, plus a private evaluation endpoint with four outcomes and a separate application status.
+- Flyway V7 for typed policy snapshots, evaluation versions and evidence, and optional final-year qualification information.
+- Unit and PostgreSQL integration tests for cutoff boundaries, candidate ownership, evidence, and publication review.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added

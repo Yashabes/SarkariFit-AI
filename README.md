@@ -6,6 +6,7 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.7.0** adds deterministic candidate eligibility for published posts, configurable official rules, and cited explanations.
 - **v0.6.0** adds Spring AI extraction from official PDFs, cited draft facts, and administrator review before document-backed publication.
 - **v0.5.0** adds private and official PDF intake, background text extraction, per-page results, and OCR review status.
 - **v0.4.0** adds administrator-managed recruitment notices and posts, publication controls, and a public job catalog.
@@ -139,6 +140,10 @@ Flyway applies V5 on startup. Docker Compose stores PDFs in the existing `sarkar
 Flyway applies V6 on startup. Extraction is disabled by default. To enable OpenAI, set `APP_EXTRACTION_ENABLED=true`, provide `OPENAI_API_KEY`, and optionally set `APP_EXTRACTION_MODEL` in `.env` or the backend environment. The default model is `gpt-4o-mini`. Use an official, successfully processed PDF that you are authorized to send to the provider. Existing features run with extraction disabled.
 
 Submit the latest official PDF through the admin extraction API. Check the proposed citations against the stored pages, review the current draft, then approve or reject with a reason. Approved facts are retained separately. Publish through the existing recruitment endpoint. See the [admin extraction API](docs/api.md#official-pdf-extraction-and-review).
+
+## Candidate eligibility
+
+Flyway applies V7 on startup. An administrator can configure a cited eligibility policy on a draft post. Candidates can call `GET /api/v1/jobs/{postId}/eligibility` with their access token to evaluate their saved profile. The response includes the eligibility status, official evidence, and a separate application status. The engine uses Java rules and works with AI extraction disabled. See the [eligibility API](docs/api.md#deterministic-candidate-eligibility).
 
 ## Timezone Configuration
 

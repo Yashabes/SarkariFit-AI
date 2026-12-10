@@ -42,8 +42,12 @@ public class CatalogReviewRepository {
                         'recruitment', to_jsonb(r) - 'published_at',
                         'organization', jsonb_build_object('id', o.id, 'code', o.code, 'name', o.name),
                         'posts', COALESCE((
-                            SELECT jsonb_agg(to_jsonb(p) || jsonb_build_object('eligibility_rules', to_jsonb(e)) ORDER BY p.id)
+                            SELECT jsonb_agg(to_jsonb(p) || jsonb_build_object('eligibility_rules', to_jsonb(e))
+                                || CASE WHEN policy.post_id IS NULL THEN '{}'::jsonb ELSE
+                                    jsonb_build_object('eligibility_policy', policy.policy,
+                                        'eligibility_source_document_id', policy.source_document_id) END ORDER BY p.id)
                             FROM job_posts p LEFT JOIN eligibility_rules e ON e.post_id = p.id
+                            LEFT JOIN post_eligibility_policies policy ON policy.post_id = p.id
                             WHERE p.recruitment_id = r.id
                         ), '[]'::jsonb)
                     ) AS data
@@ -58,6 +62,7 @@ public class CatalogReviewRepository {
 
     public void requireApprovedIfDocumentLinked(UUID recruitmentId) {
         latestOfficialDocument(recruitmentId).ifPresent(documentId -> {
+            requireCurrentPolicyEvidence(recruitmentId, documentId);
             String fingerprint = snapshot(recruitmentId).fingerprint();
             boolean approved = jdbc.sql("""
                     SELECT state = 'APPROVED' AND catalog_fingerprint = :fingerprint
@@ -68,6 +73,18 @@ public class CatalogReviewRepository {
                 throw new ConflictException("Approve the latest official document extraction against this catalog draft before publishing.");
             }
         });
+    }
+
+    private void requireCurrentPolicyEvidence(UUID recruitmentId, UUID documentId) {
+        boolean stale = jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM post_eligibility_policies policy
+                    JOIN job_posts post ON post.id = policy.post_id
+                    WHERE post.recruitment_id = :recruitment
+                      AND policy.source_document_id IS DISTINCT FROM :document)
+                """).param("recruitment", recruitmentId).param("document", documentId).query(Boolean.class).single();
+        if (stale) {
+            throw new ConflictException("Review the post eligibility policies against the latest official document.");
+        }
     }
 
     private Snapshot readSnapshot(String json, String fingerprint) {

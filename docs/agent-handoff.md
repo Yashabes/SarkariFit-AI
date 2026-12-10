@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.6.0 adds structured official-notice extraction and admin review. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `759d2a5` is the tagged v0.5.0 baseline with document and PDF processing.
+V0.7.0 adds deterministic, evidence-backed candidate eligibility. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `49cfaf3` is the tagged v0.6.0 baseline with structured extraction and review.
 
 ## Implementation notes
 
@@ -20,9 +20,12 @@ V0.6.0 adds structured official-notice extraction and admin review. The source o
 - V6 adds extraction runs with separate raw, proposed, and reviewed facts. The provider is opt-in via `APP_EXTRACTION_ENABLED` and `OPENAI_API_KEY`. Fixtures replace only the provider in automated integration tests.
 - Approval requires evidence and the current draft fingerprint. The publication gate checks the latest official PDF and latest run. Review stores the approved snapshot separately from the existing catalog fields. Use the reviewed facts and source URLs for later eligibility work.
 
+- V7 adds typed post policies, optional final-year facts, and latest candidate decision records. The policy contributes to the V6 snapshot when present. Admins write it against a draft, and review binds document-backed publication to the latest official evidence.
+- Java evaluates mandatory and optional ALL/ANY rules using the account-locked candidate snapshot. The latest result is overwritten per account and post and carries both version identities and official evidence. Applications and eligibility keep separate statuses.
+
 ## Known limits
 
-The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, document revision history, raw downloads, and document deletion are outside this release. Extraction accepts only successfully processed official PDFs with up to 60,000 source characters. Reviewers handle semantic accuracy and apply catalog changes manually. Provider redaction covers recognizable identifier patterns. Submit only official PDFs that are appropriate to share with the provider. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
+Admins create eligibility policies from verified official evidence. Free-text requirements and legacy gaps require manual verification. Final-year declarations are self-reported and eligibility remains advisory. The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, document revision history, raw downloads, and document deletion are outside this release. Extraction accepts only successfully processed official PDFs with up to 60,000 source characters. Reviewers handle semantic accuracy and apply catalog changes manually. Provider redaction covers recognizable identifier patterns. Submit only official PDFs that are appropriate to share with the provider. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
 
 ## Run and verify
 
@@ -30,4 +33,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.7.0 introduces the deterministic Java eligibility engine with four statuses, evidence, and boundary, relaxation, final-year, unknown, and AND/OR coverage. Use reviewed facts and existing rule data to inform deterministic evaluation. Begin only when explicitly requested.
+V0.8.0 introduces a SQL shortlist and ranking, personalized recommendations, profile-triggered matching, and future eligibility scenarios based on stated rule and candidate dates. Reuse the deterministic policy evaluator and keep eligibility separate from application status. Begin only when explicitly requested.

@@ -45,3 +45,9 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 ### `V6__init_structured_extraction.sql`
 
 `extraction_runs` stores processing state, document and requestor IDs, provider/model, and timestamps. Separate columns retain the raw provider response, validated draft facts, approved facts, and the approved catalog snapshot. Review metadata includes the reviewer, reason, timestamp, and the draft fingerprint. A partial unique index restricts each document to one queued or processing run. Official documents are indexed by recruitment and upload time for the publication gate.
+
+### `V7__init_deterministic_eligibility.sql`
+
+- `candidate_qualifications.final_year` is nullable and applies only to pursuing qualifications. Existing records keep an unknown final-year status.
+- `post_eligibility_policies` stores a validated typed JSON policy and an optional official document FK for its citations. Its presence contributes to the V6 catalog review fingerprint.
+- `eligibility_results` keeps one latest evaluation per user and post, with profile version, rule fingerprint, evaluation timestamp, status, and the cited rule result tree. User and post deletion cascade to these results.
