@@ -6,6 +6,7 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.3.0** adds candidate profiles, qualifications, experience, and preferences.
 - **v0.2.0** — JWT authentication, rotating hashed refresh tokens, RBAC (`USER`, `ADMIN`), email verification & password reset lifecycle with local Mailpit SMTP capture, cookie CSRF protection, and auth rate limiting (built on the `v0.1.0` Spring Boot + PostgreSQL/pgvector foundation).
 
 ## Repository Structure
@@ -111,6 +112,12 @@ cd backend
 ```
 
 > Note: Integration tests use Testcontainers with `pgvector/pgvector:pg16` and require a running Docker daemon.
+
+## Candidate profile APIs
+
+Use an access token from registration or login to edit your profile, manage education and work history, and save job and notification preferences. Browser clients using authentication cookies must send the CSRF header for writes. See the [API reference](docs/api.md#candidate-profile-and-preferences) for routes and payload examples.
+
+Flyway applies V3 on startup. Existing accounts can use the candidate APIs immediately. The API initializes profile and preference defaults on first use.
 
 ## Timezone Configuration
 

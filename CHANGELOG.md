@@ -5,6 +5,16 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-10
+
+### Added
+
+- Candidate profile updates with completeness, missing facts, and optional physical measurements.
+- Owner-only CRUD for multiple qualifications and work experience records, with paginated collections.
+- Job discovery and notification preferences, with email alerts disabled until the candidate opts in.
+- Transactional profile version increments and change events for profile, qualification, experience, and job preference writes.
+- Flyway V3 and PostgreSQL integration tests covering candidate APIs, ownership, validation, and concurrent initialization.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.2.0)
+# API Reference — SarkariFit AI (v0.3.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -38,3 +38,27 @@ Error responses follow **RFC 9457 (`application/problem+json`)** with custom ext
 
 - `GET /api/v1/me` — Authenticated (`USER` or `ADMIN`). Returns `UserSummaryResponse` (`id`, `email`, `fullName`, `role`, `emailVerified`, `enabled`, `createdAt`).
 - `GET /api/v1/admin/users?page=0&size=20` — `ADMIN` role required (`401` unauthenticated, `403` for `USER`). Returns paginated `PageResponse<UserSummaryResponse>` without password hashes or token secrets.
+
+## Candidate Profile and Preferences
+
+All paths below are relative to `/api/v1`. Send `Authorization: Bearer <access-token>` for stateless requests. For cookie-authenticated writes, send the `X-XSRF-TOKEN` header obtained via `GET /auth/csrf`, paired with its cookie.
+
+| Method | Path | Success |
+|---|---|---|
+| GET | `/profile` | 200 with profile version, qualification and experience counts, and completeness |
+| PATCH | `/profile` | 200 with updated profile |
+| GET | `/profile/qualifications`, `/profile/experiences` | 200 with a page of records |
+| POST | `/profile/qualifications`, `/profile/experiences` | 201 with the created record and its ID |
+| GET, PUT | `/profile/qualifications/{id}`, `/profile/experiences/{id}` | 200 with the selected or updated record |
+| DELETE | `/profile/qualifications/{id}`, `/profile/experiences/{id}` | 204 |
+| GET, PUT | `/preferences/jobs`, `/preferences/notifications` | 200 with current or updated settings |
+
+The qualification and experience lists support zero-based `page` (default 0) and `size` (default 20, limited to 1–100). Qualifications sort by newest creation first and experiences by latest start date first. The response contains `items`, `page`, `size`, `totalElements`, `totalPages`, `hasNext`, and `hasPrevious`.
+
+Profile PATCH merges supplied non-null values. For example, send `{"nationality":"Indian","domicileState":"Uttar Pradesh"}`. Omitted and null values preserve existing fields. Setting `pwd` to false clears the stored benchmark percentage. Completeness lists missing facts and indicates readiness for future basic matching.
+
+For qualification POST or PUT, send a full record such as `{"level":"UG","degreeName":"B.Tech","status":"PURSUING","expectedCompletionDate":"2030-05-01"}`. Completed qualifications can supply `completionDate`; pursuing qualifications can supply `expectedCompletionDate`. For experience POST or PUT, send a full record such as `{"organizationName":"Example Lab","roleTitle":"Engineer","employmentSector":"PRIVATE","startDate":"2021-05-01","currentlyWorking":true}`. Use `endDate` when `currentlyWorking` is false.
+
+Preference PUT replaces the settings for its resource. Job settings include `preferredOrganizations`, `preferredCategories`, `preferredLocations`, `technicalFocus` (default `ANY`), `preferredLanguage` (default `EN`), and `willingToRelocate` (default true). Notification settings include `inAppEnabled`, `emailAlertsEnabled`, `deadlineRemindersEnabled`, `amendmentAlertsEnabled`, and `alertFrequency` (default `IMMEDIATE`). Email alerts default to disabled.
+
+Malformed requests and DTO validation failures return 400. Business rule failures, such as inconsistent dates, return 422. Unauthenticated calls return 401. Cross-user item access and missing CSRF on cookie-authenticated writes return 403. A missing item ID returns 404.

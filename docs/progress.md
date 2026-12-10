@@ -13,6 +13,12 @@
 - Added `axllent/mailpit:v1.24` service to `compose.yml` for local SMTP capture.
 - Added unit and Testcontainers integration tests covering JWT validation, token hashing, rate limiting, admin bootstrap, registration/verification email capture, refresh rotation & replay revocation, CSRF enforcement, logout/reset invalidation, generic auth errors, and `USER`/`ADMIN` RBAC.
 
+### v0.3.0 — Candidate Profile, Qualifications, Experience, and Preferences
+
+- Retained the existing profile and preference endpoints, domain services, and V3 migration from the prior work.
+- Exposed owner-only qualification and experience CRUD and bounded collection pages. Added integration coverage for candidate validation, profile completeness, cross-user denial, CSRF, preferences, and concurrent initialization.
+- Serialized candidate writes per account. Profile, qualification, experience, and job preference updates advance the profile version and publish an in-process change event. Matching and delivery consumers are later milestones.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -26,14 +32,25 @@
 | Full test suite + JAR build | `cd backend && .\mvnw.cmd clean package` | **PASSED** | 24/24 tests passed (`HealthServiceUnitTest`: 2, `GlobalExceptionHandlerUnitTest`: 5, `JwtServiceUnitTest`: 2, `TokenHashServiceUnitTest`: 1, `RateLimitingServiceUnitTest`: 1, `AdminBootstrapRunnerUnitTest`: 3, `FlywayMigrationIntegrationTest`: 1, `HealthControllerIntegrationTest`: 3, `AuthSecurityIntegrationTest`: 5, `AuthRateLimitIntegrationTest`: 1); `sarkarifit-backend-0.2.0.jar` built |
 | Compose schema validation | `docker-compose config --quiet` (with `DB_PASSWORD` and `JWT_SECRET` set) | **PASSED** | `compose.yml` syntax and interpolation valid including `mailpit` |
 
+## Test & Verification Results (v0.3.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Baseline before changes | `cd backend`, `.\mvnw.cmd test` | 24 passed |
+| Full suite and JAR | `cd backend`, `.\mvnw.cmd clean package` | 29 passed, 0 failed, 0 skipped. Built `sarkarifit-backend-0.3.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values | Passed |
+| Backend image | `docker compose build backend` | Passed |
+| Container startup and readiness | Built backend image with the Docker profile against a fresh PostgreSQL 16/pgvector container | Reported v0.3.0, database UP, and Actuator readiness UP |
+
+The full suite used Testcontainers with PostgreSQL 16 and pgvector. It exercised clean V1–V3 migration, existing auth and health behavior, and five candidate integration tests.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway automatically applies `V2__init_auth_and_users.sql` on startup.
+3. Flyway applies pending migrations on startup, including V3 for the candidate tables. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.3.0`: Candidate profile, multiple qualifications, experience, job & notification preferences, ownership checks, and profile versioning.
 - `v0.4.0` – `v0.18.0`: Recruitment/post schema, document ingestion & PDFBox extraction, Spring AI structured extraction, deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

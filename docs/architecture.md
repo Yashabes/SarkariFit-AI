@@ -11,8 +11,10 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
   - `com.sarkarifit.user` — User accounts (`UserEntity`, `Role`), safe projection (`UserSummaryResponse`), `UserService`, and `GET /api/v1/me`.
   - `com.sarkarifit.auth` — JWT & cookie authentication (`JwtService`, `JwtAuthenticationFilter`, `CookieService`), SHA-256 hashed rotating refresh tokens (`TokenHashService`, `AuthService`), CSRF/CORS/RBAC (`SecurityConfig`), rate limiting (`RateLimitingService`, `AuthRateLimitFilter`), transactional SMTP (`AuthEmailService`), controlled bootstrap (`AdminBootstrapRunner`), and `/api/v1/auth/*` endpoints.
   - `com.sarkarifit.admin` — Role-restricted administrative endpoints (`AdminUserController` for `GET /api/v1/admin/users`).
+- Implemented in `v0.3.0`:
+  - `com.sarkarifit.profile` owns candidate profiles, qualifications, experience, and preferences.
 - Planned feature packages (added incrementally per milestone):
-  - `profile`, `recruitment`, `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `storage`.
+  - `recruitment`, `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `storage`.
 
 ## Key Design Decisions
 
@@ -29,3 +31,9 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
 3. **Refresh Token Family Rotation & Reuse Detection:** Refresh tokens are stored strictly as SHA-256 hashes linked by `family_id`. Reuse of an already-rotated/revoked token revokes the entire token family via `@Transactional(noRollbackFor = AuthenticationFailedException.class)`.
 4. **Immediate Access Token Invalidation via `token_version`:** `users.token_version` is embedded in JWT claims (`tv`) and verified on each authenticated request, allowing `logoutAll` and password resets to invalidate active JWTs immediately.
 5. **Mailpit for Local SMTP Capture:** `compose.yml` runs `axllent/mailpit:v1.24` locally; integration tests use an in-memory `CapturingJavaMailSender` test double to verify `MimeMessage` payloads deterministically.
+
+### v0.3.0
+
+The `profile` module owns profile, qualification, experience, and preference persistence. Controllers derive the account ID from the authenticated principal. Services validate requests and run mutations in transactions. A PostgreSQL account row lock serializes candidate writes and singleton initialization for each account, including accounts created before V3. JPA entity versions remain separate from the profile version exposed by the API.
+
+Profile, qualification, experience, and job preference writes advance the profile version and publish `CandidateProfileChangedEvent` in the same transaction. A future matching consumer can subscribe with an after-commit transactional event listener. V0.3.0 stores notification settings independently of matching inputs.

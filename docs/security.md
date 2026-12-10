@@ -18,3 +18,9 @@
 7. **Auth Rate Limiting:** `AuthRateLimitFilter` enforces per-IP fixed-window limits on `POST` auth endpoints (`429 Too Many Requests` + `Retry-After`).
 8. **RBAC & Controlled Admin Bootstrap:** `USER` and `ADMIN` roles enforced at URL (`/api/v1/admin/**`) and method (`@PreAuthorize`) levels. `AdminBootstrapRunner` is disabled by default with no default password.
 9. **PII Redaction in Logs:** Auth logs record `userId` UUIDs and never log passwords, raw tokens, or email addresses.
+
+## Implemented in v0.3.0
+
+- Candidate routes use the authenticated principal for ownership and apply existing JWT and cookie CSRF rules. Item reads, updates, and deletes reject cross-user access, including attempts made with an ADMIN account.
+- Candidate change events contain the account ID, profile version, reason, and time. Candidate facts such as date of birth, category, and physical measurements are excluded from event payloads and profile change logs.
+- Email preferences default to opt-out. Consent is stored for later delivery milestones, which must also enforce verified-recipient requirements.
