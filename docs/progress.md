@@ -19,6 +19,12 @@
 - Exposed owner-only qualification and experience CRUD and bounded collection pages. Added integration coverage for candidate validation, profile completeness, cross-user denial, CSRF, preferences, and concurrent initialization.
 - Serialized candidate writes per account. Profile, qualification, experience, and job preference updates advance the profile version and publish an in-process change event. Matching and delivery consumers are later milestones.
 
+### v0.4.0 — Recruitment and Job Post Management
+
+- Added Flyway V4 and the recruitment module for organizations, sources, notices, distinct posts, and typed baseline eligibility data.
+- Added administrator CRUD and notice-level publication and withdrawal. Draft and withdrawn posts are hidden from the public catalog.
+- Added public post search, filtering, pagination, and details. Administrators verify official details manually.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -44,13 +50,24 @@
 
 The full suite used Testcontainers with PostgreSQL 16 and pgvector. It exercised clean V1–V3 migration, existing auth and health behavior, and five candidate integration tests.
 
+## Test & Verification Results (v0.4.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full unit and PostgreSQL integration suite plus JAR | `cd backend`, `.\mvnw.cmd -B clean package` | 33 passed, 0 failed, 0 skipped. Built `sarkarifit-backend-0.4.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values | Passed |
+| Backend Docker image | `docker compose build backend` | Passed |
+| Docker upgrade and smoke test | Started v0.3.0 on an isolated PostgreSQL 16/pgvector database, seeded a candidate profile, and started the v0.4.0 image on that database | V4 applied, candidate data and profile revision survived, readiness was UP, and the public jobs endpoint returned an empty page anonymously. |
+
+The suite applied V1–V4 to fresh PostgreSQL 16 with pgvector. It closed the v0.4.0 acceptance gate for draft visibility, publication and withdrawal, and distinct posts in the same notice. It also exercised public pagination and filters, persisted eligibility facts, validated administrator authorization and CSRF, and ran all 29 prior tests.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V3 for the candidate tables. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V4 for the recruitment catalog. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.4.0` – `v0.18.0`: Recruitment/post schema, document ingestion & PDFBox extraction, Spring AI structured extraction, deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.5.0` – `v0.18.0`: Document ingestion & PDFBox extraction, Spring AI structured extraction, deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

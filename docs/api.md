@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.3.0)
+# API Reference — SarkariFit AI (v0.4.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -62,3 +62,34 @@ For qualification POST or PUT, send a full record such as `{"level":"UG","degree
 Preference PUT replaces the settings for its resource. Job settings include `preferredOrganizations`, `preferredCategories`, `preferredLocations`, `technicalFocus` (default `ANY`), `preferredLanguage` (default `EN`), and `willingToRelocate` (default true). Notification settings include `inAppEnabled`, `emailAlertsEnabled`, `deadlineRemindersEnabled`, `amendmentAlertsEnabled`, and `alertFrequency` (default `IMMEDIATE`). Email alerts default to disabled.
 
 Malformed requests and DTO validation failures return 400. Business rule failures, such as inconsistent dates, return 422. Unauthenticated calls return 401. Cross-user item access and missing CSRF on cookie-authenticated writes return 403. A missing item ID returns 404.
+
+## Recruitment catalog
+
+All paths are relative to `/api/v1`.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | `/jobs` | Public, paginated search of published posts |
+| GET | `/jobs/{id}` | Public post detail including notice, official links, application dates, and baseline eligibility facts |
+| GET, POST | `/admin/organizations`, `/admin/sources`, `/admin/recruitments`, `/admin/posts` | Administrator lists or creates resources. POST returns 201 |
+| GET, PUT, DELETE | The same admin paths with `/{id}` | Administrator reads, replaces, or deletes a resource. DELETE returns 204 |
+| POST | `/admin/recruitments/{id}/publish`, `/admin/recruitments/{id}/unpublish` | Administrator publishes a reviewed notice and all its posts, or withdraws them together. Returns 200 |
+
+List endpoints support zero-based `page` and `size` (defaults 0 and 20, size capped at 100). Admin posts can be filtered by `recruitmentId`. Public search accepts `q` (case-insensitive substring of a post title/code or notice title/number), `organization` (code), `category`, `location`, and `status`. Filters combine with AND. For example, `/jobs?q=assistant&organization=EXAMPLE&category=clerical&status=OPEN`. Results sort by most recent publication first, then post ID. Category, organization, and location are case-insensitive exact matches.
+
+Application status uses inclusive dates in India. It is `UPCOMING` before a known opening date, `CLOSED` after a known closing date, `OPEN` when both dates are known and the current date is within the window, and `UNKNOWN` otherwise. Public detail returns 404 for draft posts and unknown IDs.
+
+### Example admin bodies
+
+Use an ADMIN bearer token or an authenticated admin session with the CSRF header for writes. The URLs below use a reserved example domain.
+
+| Resource | Example JSON |
+|---|---|
+| Organization | `{"code":"EXAMPLE","name":"Example Recruiting Board","websiteUrl":"https://example.test"}` |
+| Source | `{"organizationId":"<uuid>","name":"Notice board","sourceUrl":"https://example.test/notices"}` |
+| Recruitment | `{"organizationId":"<uuid>","noticeNumber":"EX/01","title":"Example Recruitment","officialNoticeUrl":"https://example.test/notice.pdf","noticeDate":"2026-12-01"}` |
+| Post | `{"recruitmentId":"<uuid>","code":"CLERK","title":"Clerk","category":"Clerical","location":"Delhi","vacancyCount":12,"officialApplicationUrl":"https://example.test/apply","opensOn":"2026-12-10","closesOn":"2027-01-10","eligibilityRules":{"minimumAge":18,"maximumAge":30,"ageCutoffDate":"2026-12-01","qualificationLevel":"TWELFTH","officialReference":"Page 2"}}` |
+
+Recruitments start as drafts. Publishing requires at least one post. The admin verifies the official details before invoking publish. To change or delete a published notice or post, unpublish the notice first. Source and recruitment organization IDs and post recruitment IDs are fixed on creation. A notice can supply an optional `sourceId` from its organization.
+
+Invalid JSON or DTO inputs return 400. Invalid dates, links, or age ranges without a cutoff return 422. Duplicate keys, referenced-parent deletions, or edits to published notices or posts return 409. Omitted or null application dates and rule facts remain unknown. Links must use absolute HTTP(S) URLs without embedded credentials.

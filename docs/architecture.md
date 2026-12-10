@@ -13,8 +13,10 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
   - `com.sarkarifit.admin` — Role-restricted administrative endpoints (`AdminUserController` for `GET /api/v1/admin/users`).
 - Implemented in `v0.3.0`:
   - `com.sarkarifit.profile` owns candidate profiles, qualifications, experience, and preferences.
+- Implemented in `v0.4.0`:
+  - `com.sarkarifit.recruitment` owns manual catalog administration and public job discovery.
 - Planned feature packages (added incrementally per milestone):
-  - `recruitment`, `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `storage`.
+  - `document`, `ai`, `eligibility`, `recommendation`, `discovery`, `notification`, `tracker`, `storage`.
 
 ## Key Design Decisions
 
@@ -37,3 +39,9 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
 The `profile` module owns profile, qualification, experience, and preference persistence. Controllers derive the account ID from the authenticated principal. Services validate requests and run mutations in transactions. A PostgreSQL account row lock serializes candidate writes and singleton initialization for each account, including accounts created before V3. JPA entity versions remain separate from the profile version exposed by the API.
 
 Profile, qualification, experience, and job preference writes advance the profile version and publish `CandidateProfileChangedEvent` in the same transaction. A future matching consumer can subscribe with an after-commit transactional event listener. V0.3.0 stores notification settings independently of matching inputs.
+
+### v0.4.0
+
+A recruitment notice is the publication boundary for its posts. The catalog service locks the notice row during publication, withdrawal, and draft or post changes. Public repository queries require a publication timestamp for both search and detail. Search applies filters and stable pagination in PostgreSQL.
+
+Eligibility facts are typed nullable inputs per post. Application availability is computed from inclusive calendar dates in `Asia/Kolkata` using the injected clock. Availability and future candidate eligibility are independent. Source records and official URLs are entered by administrators for manual verification.

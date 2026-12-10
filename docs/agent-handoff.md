@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.3.0 covers the candidate backend. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commits `1796a27` and `d765bc0` established the foundation and authentication. Google Antigravity left the profile package and V3 migration untracked. Codex retained the V3 SQL and completed the qualification and experience HTTP wiring, candidate transaction handling, versioning for job preferences, tests, and documentation.
+V0.4.0 adds the recruitment catalog to the v0.3.0 candidate backend. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `7ee10bc` is the tagged v0.3.0 baseline containing the foundation, authentication, and candidate APIs.
 
 ## Implementation notes
 
@@ -10,6 +10,12 @@ V0.3.0 covers the candidate backend. The source of truth is `SarkariFit_AI_MASTE
 - V3 initializes schema only. Candidate services initialize singleton settings lazily under an account row lock. Account and authentication APIs stay on their existing entry points.
 - The profile revision covers profile fields, qualifications, experience, and job preferences. Future matching should consume `CandidateProfileChangedEvent` after transaction commit and use the latest stored revision. The event is in-process. Notification preferences have their own persistence and do not trigger matching revisions.
 - The API uses GET/PATCH for the profile and CRUD for its qualification and experience collections. Null PATCH fields retain existing values. See [API reference](api.md).
+- V4 adds organizations, sources, notices, job posts, and typed rule data. The notice row is the publication boundary and lock target. Posts have their own IDs and codes. A publication timestamp is required by both public job queries.
+- Source and official links are stored without fetching them. Administrators confirm provenance before publishing. Dates are inclusive calendar days in India. Missing facts stay nullable, and application status is independent of eligibility. Future modules can use stable recruitment and post IDs when adding document and evidence associations.
+
+## Known limits
+
+The catalog starts empty. It relies on manual creation and verification, and it stores baseline eligibility facts without evaluating candidates. Publication applies to all posts in a notice together. Document uploads, PDF extraction, automatic discovery, structured rule evaluation, and amendment versioning are later milestones.
 
 ## Run and verify
 
@@ -17,4 +23,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.4.0 introduces organizations, recruitments, distinct posts, eligibility rule data, official links, draft and publication controls, and public job search/filtering. Begin only when explicitly requested. Matching and alert delivery belong to later milestones.
+V0.5.0 introduces the storage abstraction, official/admin and private user uploads, PDF text extraction, page metadata, and processing jobs. Validate file type and size, preserve ownership, and handle invalid or scanned PDFs. Begin only when explicitly requested.

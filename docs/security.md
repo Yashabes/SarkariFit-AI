@@ -24,3 +24,9 @@
 - Candidate routes use the authenticated principal for ownership and apply existing JWT and cookie CSRF rules. Item reads, updates, and deletes reject cross-user access, including attempts made with an ADMIN account.
 - Candidate change events contain the account ID, profile version, reason, and time. Candidate facts such as date of birth, category, and physical measurements are excluded from event payloads and profile change logs.
 - Email preferences default to opt-out. Consent is stored for later delivery milestones, which must also enforce verified-recipient requirements.
+
+## Implemented in v0.4.0
+
+- Catalog writes and administrative reads require ADMIN authorization at the security filter and controller. Cookie-authenticated writes use existing CSRF protection.
+- Anonymous GET access covers the public job list and job detail. Both queries require a published recruitment. Draft and missing post IDs return the same public response.
+- Official links accept absolute HTTP(S) URLs without credentials. The server stores them as data. Administrators verify provenance before publication.

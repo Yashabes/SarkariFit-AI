@@ -27,3 +27,10 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 - `candidate_qualifications` and `candidate_experiences` hold multiple academic and work records per account. Both index `user_id`.
 - `job_preferences` and `notification_preferences` have one row per account. Job preference collections use the `job_preference_organizations`, `job_preference_categories`, and `job_preference_locations` tables.
 - Candidate tables use UUID keys, cascading foreign keys, timestamps, and optimistic entity versions. The profile's `profile_version` starts at 1 and advances transactionally on writes to matching inputs. Existing accounts get singleton defaults on first use.
+
+### `V4__init_recruitment_catalog.sql`
+
+- `organizations` has unique organization codes and an official website URL. `recruitment_sources` stores manually registered links scoped to an organization.
+- `recruitments` stores an official notice and an optional source from the same organization. Notice numbers are unique per organization, case-insensitively. A null `published_at` represents a draft.
+- `job_posts` has distinct post codes within each recruitment. Each post stores a category, optional location, vacancy count, official application URL, and inclusive application dates. Deleting a draft notice cascades to its posts.
+- `eligibility_rules` stores nullable age bounds and cutoff, qualification level and details, experience months, nationality, domicile, additional requirements, and a reference within the official notice. Rule facts are scoped to one post. Check constraints enforce valid age bounds and date ordering.

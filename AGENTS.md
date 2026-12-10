@@ -101,7 +101,7 @@ Provide:
 8. Actual testing results.
 9. Instructions to run and test.
 10. Known limitations.
-11. Suggested Git commit description.
+11. Suggested Git commit description and annotated version tag (for example, v0.3.0).
 12. Next development version.
 
 Do not proceed to the next version without explicit user approval.

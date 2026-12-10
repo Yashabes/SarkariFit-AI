@@ -90,6 +90,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/health",
+                                "/api/v1/jobs",
+                                "/api/v1/jobs/{id}",
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/v3/api-docs",

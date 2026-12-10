@@ -5,6 +5,15 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-10
+
+### Added
+
+- Flyway V4 for organizations, recruitment sources, notices, distinct posts, and baseline eligibility rules.
+- Administrator CRUD, recruitment publication and withdrawal, and official notice and application links.
+- Public job search and detail with pagination and filters for organization, category, location, and application status.
+- Integration tests for draft visibility, distinct posts, authorization, validation, and publication lifecycle.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added
