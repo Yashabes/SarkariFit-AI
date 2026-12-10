@@ -5,6 +5,15 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-11
+
+### Added
+
+- Durable PostgreSQL document summary jobs with cached results, progress, lease recovery, and bounded retries.
+- Whole-document map-reduce in English and Hindi with quick, section-wise, eligibility, syllabus, fees and salary, and dates modes.
+- Personalized summaries combining approved post evidence and Java eligibility, plus comparison of explicitly selected earlier and current PDFs.
+- Page citations validated against source excerpts, readable-page coverage and OCR gaps, and authorization for private, published official, and administrator document scopes.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added

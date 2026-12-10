@@ -63,3 +63,10 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 - `rag_indexes` scopes immutable indexing results to a document, optional official review and post, and index configuration. `rag_chunks` stores page, section, redacted excerpt, and a `vector(1536)`. The compound scope key and chunk primary key bound exact cosine search to the relevant index.
 - `chat_sessions` binds the authenticated owner to exactly one private document or official post. `chat_messages` stores one redacted question and JSON answer per turn, with the evidence version used for history and follow-up filtering. Deleting a referenced document or post cascades through its dependent session or index where applicable.
 - `chat_rates` stores a fixed one-minute account budget for creating sessions and asking questions.
+
+
+### `V10__init_document_summaries.sql`
+
+- `document_summaries` stores a deduplicated summary job, document and comparison IDs, mode, language, model and chunk settings, nullable owner for shared official cache entries, and the requester for quota accounting.
+- Personalized jobs store the selected post, approved review, rule fingerprint, candidate profile revision, and assessment date. A successful result is stored as JSONB with coverage, findings and citations, optional changes, and optional Java eligibility.
+- State, phase, attempts, progress, availability, and claim token and lease support safe retries and recovery. Partial indexes cover ready jobs and expired leases, and the requester index covers quota checks.

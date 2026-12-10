@@ -6,6 +6,8 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.10.0** adds hierarchical English and Hindi summaries for private and official PDFs, with page citations, published-post personalization, and selected-document amendment comparison.
+
 - **v0.9.0** adds English and Hindi citation chat for published recruitment posts and private PDFs, backed by PostgreSQL vector retrieval.
 
 - **v0.8.0** adds personalized job recommendations and future eligibility scenarios using deterministic rules.
@@ -157,6 +159,12 @@ Flyway applies V8 on startup. Save job preferences and candidate facts, then cal
 Flyway applies V9 on startup. To enable the OpenAI adapter, set `APP_RAG_ENABLED=true` and `OPENAI_API_KEY` in your local environment or Compose `.env`. With the backend running directly, export those values in the shell before starting Maven. Chat defaults to `gpt-4o-mini` and indexes passages with `text-embedding-3-small` at 1536 dimensions. The app starts with chat disabled by default. Structured extraction has its own switch.
 
 Use `POST /api/v1/chat/sessions` with a published `postId` or a private `documentId` and `allowPrivateDocumentProcessing: true`. Ask questions through `POST /api/v1/chat/sessions/{id}/messages` and read history with `GET /api/v1/chat/sessions/{id}`. The first question may build the index. Private chat sends selected document text to OpenAI after recognizable identifiers are redacted. Use documents and questions you are permitted to share with the provider. See the [citation chat API](docs/api.md#citation-chat).
+
+## Government document summaries
+
+Flyway applies V10 at startup. Set `APP_SUMMARIES_ENABLED=true` and `OPENAI_API_KEY` in the Compose `.env` or export them before running the backend directly. Summary generation uses its own switch and defaults to `gpt-4o-mini`. Existing cached results can be read with the provider disabled.
+
+Upload a private PDF and wait until text extraction finishes. Then send `POST /api/v1/documents/{id}/summaries` with `{"mode":"SECTION_WISE","language":"EN","allowPrivateDocumentProcessing":true}` and poll the returned Location. The job covers every readable page and reports pages requiring OCR. Private text is sent to the configured provider after recognizable identifiers are redacted. Published official PDFs can be summarized through the same route. Administrators have an official-only route for draft PDFs. See the [summary modes and request examples](docs/api.md#document-summaries).
 
 ## Timezone Configuration
 

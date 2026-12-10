@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.9.0 adds citation chat and pgvector retrieval. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `2608129` is the tagged v0.8.0 baseline.
+V0.10.0 adds whole-document and personalized summarization. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `1db2ec0` is the tagged v0.9.0 baseline.
 
 ## Implementation notes
 
@@ -30,7 +30,13 @@ V0.9.0 adds citation chat and pgvector retrieval. The source of truth is `Sarkar
 - Indexes are populated on the first question under a transaction-scoped advisory lock. The index identity includes the embedding model, chunk settings, and algorithm revision. Keep `text-embedding-3-small` and 1536 dimensions paired with V9. A dimension change requires a forward migration and reindex. The SQL search uses exact cosine distance within a bounded scope. It is intentionally small enough to use the scope and chunk B-tree keys.
 - Prior questions can clarify follow-ups only within the current evidence version. Historical versions stay in PostgreSQL and are excluded from the history API. The provider sees redacted content and, when requested, only the Java eligibility and application statuses. No candidate facts or previous generated answers are inserted into prompts.
 
+- V10 adds the summary job and cache table. Jobs claim one row with PostgreSQL `SKIP LOCKED` and heartbeat between provider calls. Expired claims can be reclaimed, and stale tokens cannot finish or overwrite newer claims. A dedicated summary scheduler keeps slow calls off the existing document and extraction schedulers.
+- General modes map every readable page in order, grouped by detectable headings and token budget, then recursively reduce bounded groups of cited findings. Key facts, exceptions, conflicts, and explicit unknowns carry through independently of highlight selection. Per-section modes retain the cited findings. Amendment comparison pairs explicit PDFs and requires evidence from both sides for a claimed change.
+- Private PDF requests need consent and the owner. Published official requests use the current reviewed PDF. The administrator route can summarize draft official PDFs. Official general results can be shared when the requesting user has access to the source. Personalized output uses only approved post excerpts for the provider and attaches a Java assessment locally. The cache binds those results to the owner, profile revision, rule fingerprint, review, and India calendar date.
+
 ## Known limits
+
+Summary inputs are limited to 500,000 readable characters per PDF and 320 chunks total per job. OCR pages remain visible as coverage gaps. Heading and table interpretation depend on PDFBox text order and can need manual review. General mode summaries are advisory. Amendment comparison has no automatic corrigendum linking. Terminal summaries retain their failure status, and interrupted attempts may repeat provider calls. Live OpenAI smoke verification is separate from the automated test fixtures.
 
 The first answer may take longer while the index is built. Chat handles up to 60,000 text characters and 400 chunks per source, with up to 30 questions per session and six retrieved chunks per answer. Private chat skips pages flagged for OCR. Official chat covers reviewed quotes, so unreviewed details can lead to abstention. Quoted evidence and numeric tokens are checked by the server. Generated prose can still misinterpret a source. Recognizable identifiers are redacted, and consent is required before sharing private text with OpenAI.
 
@@ -42,4 +48,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.10.0 introduces hierarchical whole-document summarization, personal and general summary modes, version-aware caching, and a long-document fixture with late-page citations. Preserve private ownership and official publication boundaries. Begin only when explicitly requested.
+V0.11.0 introduces verified exam comparison, syllabus overlap, preparation guidance, and English/Hindi responses. Preserve unknown facts, official citations, and document ownership and version boundaries. Begin only when explicitly requested.

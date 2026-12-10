@@ -1,0 +1,40 @@
+CREATE TABLE document_summaries (
+    id UUID PRIMARY KEY,
+    document_id UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    earlier_document_id UUID REFERENCES documents(id) ON DELETE CASCADE,
+    post_id UUID REFERENCES job_posts(id) ON DELETE CASCADE,
+    owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    requested_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    mode VARCHAR(24) NOT NULL CHECK (mode IN ('QUICK','SECTION_WISE','ELIGIBILITY','SYLLABUS','FEES_SALARY',
+                                                           'DATES','PERSONALIZED','AMENDMENT_COMPARISON')),
+    language VARCHAR(2) NOT NULL CHECK (language IN ('EN','HI')),
+    cache_key VARCHAR(64) NOT NULL UNIQUE,
+    model VARCHAR(150) NOT NULL,
+    chunk_tokens INTEGER NOT NULL CHECK (chunk_tokens BETWEEN 256 AND 2048),
+    profile_version BIGINT,
+    rule_version VARCHAR(64),
+    review_id UUID REFERENCES extraction_runs(id) ON DELETE CASCADE,
+    assessed_on DATE,
+    state VARCHAR(12) NOT NULL DEFAULT 'PENDING' CHECK (state IN ('PENDING','PROCESSING','SUCCEEDED','FAILED')),
+    phase VARCHAR(12) NOT NULL DEFAULT 'QUEUED' CHECK (phase IN ('QUEUED','MAPPING','REDUCING','COMPLETE','FAILED')),
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 3),
+    available_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    lease_until TIMESTAMPTZ,
+    claim_token UUID,
+    mapped_chunks INTEGER NOT NULL DEFAULT 0 CHECK (mapped_chunks >= 0),
+    total_chunks INTEGER NOT NULL DEFAULT 0 CHECK (total_chunks >= mapped_chunks),
+    result JSONB,
+    error_code VARCHAR(48),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    CHECK ((state = 'PROCESSING') = (lease_until IS NOT NULL AND claim_token IS NOT NULL)),
+    CHECK ((state = 'SUCCEEDED') = (result IS NOT NULL)),
+    CHECK ((mode = 'AMENDMENT_COMPARISON') = (earlier_document_id IS NOT NULL)),
+    CHECK (earlier_document_id IS DISTINCT FROM document_id),
+    CHECK ((mode = 'PERSONALIZED') = (post_id IS NOT NULL AND rule_version IS NOT NULL AND review_id IS NOT NULL AND assessed_on IS NOT NULL)),
+    CHECK (mode <> 'PERSONALIZED' OR owner_id IS NOT NULL)
+);
+
+CREATE INDEX idx_summaries_pending ON document_summaries(available_at, id) WHERE state = 'PENDING';
+CREATE INDEX idx_summaries_leases ON document_summaries(lease_until, id) WHERE state = 'PROCESSING';
+CREATE INDEX idx_summaries_requester ON document_summaries(requested_by, created_at DESC);

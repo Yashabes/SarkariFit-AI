@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.9.0)
+# API Reference — SarkariFit AI (v0.10.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -220,3 +220,38 @@ The scenario date must be today or later in India. Up to ten projected qualifica
 All routes require authentication and use `Cache-Control: no-store`. Cookie-authenticated writes require CSRF. The answer includes an `outcome` of `ANSWERED`, `INSUFFICIENT_EVIDENCE`, or `CONFLICTING_EVIDENCE`, a text response, and citation objects with document ID, review ID for official documents, document title, one-based page, section, verbatim quote, and an official URL when available. Private document citations have no official URL. Optional eligibility includes Java's `status` and the independent `applicationStatus`.
 
 Missing, unreviewed, or low-similarity evidence can produce an abstention. Invalid source selections or consent return 422, concurrent turns or a changed source return 409, account request limits return 429, and disabled or temporarily unavailable providers return 503. Each session accepts up to 30 questions. Historical answers from superseded sources stay out of the history and follow-up context. The API retains the session's total turn count across source versions.
+
+
+## Document summaries
+
+| Method and route | Behavior |
+|---|---|
+| `POST /api/v1/documents/{id}/summaries` | Requests a summary for a private PDF owned by the caller or a current, reviewed PDF from a published recruitment. |
+| `GET /api/v1/documents/{id}/summaries/{summaryId}` | Reads the job status, progress, and available result. |
+| `POST /api/v1/admin/documents/{id}/summaries` | Requests a general summary or amendment comparison for official PDFs, including drafts. Requires ADMIN. |
+| `GET /api/v1/admin/documents/{id}/summaries/{summaryId}` | Reads an official summary job. Requires ADMIN. |
+
+Specify both `mode` and `language`. Supported languages are `EN` and `HI`.
+
+| Mode | Scope and output |
+|---|---|
+| `QUICK` | Short highlights plus separately retained key facts and exceptions. |
+| `SECTION_WISE` | Findings grouped by document section, with highlights. |
+| `ELIGIBILITY` | Source requirements, alternatives, and exceptions. |
+| `SYLLABUS` | Subjects, syllabus topics, and exam-content requirements. |
+| `FEES_SALARY` | Application charges, concessions, and pay. |
+| `DATES` | Deadlines, milestones, and relevant cutoffs. |
+| `PERSONALIZED` | Requires `postId` and its current reviewed official PDF. Uses approved post evidence and attaches the signed-in candidate's Java eligibility result. |
+| `AMENDMENT_COMPARISON` | Requires `earlierDocumentId`. Both private PDFs must belong to the caller, or both official PDFs must belong to the same recruitment. Only approved historical official PDFs can be selected through the candidate route. |
+
+Example for a private PDF:
+
+```json
+{"mode":"SECTION_WISE","language":"EN","allowPrivateDocumentProcessing":true}
+```
+
+Private PDF requests require `allowPrivateDocumentProcessing: true`, including comparisons. Summary state is `PENDING`, `PROCESSING`, `SUCCEEDED`, or `FAILED`. The response includes phase, mapped and total chunks, attempts, timestamps, and a sanitized error code when available. POST returns 202 with a Location for queued and running jobs, and 200 for a cached terminal job. Poll the Location with GET. Cookie-authenticated writes require CSRF, and summary responses use `Cache-Control: no-store`.
+
+Results include page coverage and unreadable page numbers, exact cited quotes, and `evidenceStatus`. Each citation identifies its document, title, one-based page, section, and official URL if present. `NO_RELEVANT_EVIDENCE` means the job found no validated findings for the requested focus. The amendment result can report `CHANGED`, `UNCHANGED`, `EARLIER_ONLY`, `CURRENT_ONLY`, or `UNCLEAR`. One-sided evidence describes what was observed in the cited excerpts. It does not imply an official addition or removal.
+
+Inaccessible documents or jobs return 404. Pending PDF ingestion and stale personal assessments return 409. Invalid scope, comparison inputs, or consent return 422. The queue allows up to three active jobs and twenty new jobs per account in rolling 24 hours, with 429 at the limit. A new job requiring a disabled provider returns 503. Existing cache entries remain readable while their source is accessible.

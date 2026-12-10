@@ -62,3 +62,10 @@
 - Official answers require a published post and the currently approved official source effective at publication. SQL filters the exact document, review, and post. The service rechecks the active source before saving an answer. Prior turns from superseded versions are excluded from the history API and model context.
 - The adapter keeps source excerpts and user questions in an untrusted JSON user message, disables model tool execution, and accepts citations only when IDs and exact quotes match retrieved passages. Citation links come from stored official metadata.
 - Recognizable contact and identifier patterns are redacted before provider submission. The optional personalized context contains only deterministic eligibility and application status. Prompts and private excerpts are excluded from application metrics. Account budgets, source and context limits, and provider timeouts bound requests.
+
+
+## Implemented in v0.10.0
+
+- Private PDFs and personalized results use caller ownership checks. Administrators access official PDFs through a dedicated role-protected route. Candidate access to official summaries checks current publication and review state. A comparison validates access to both PDFs.
+- Private summaries require explicit consent. Recognizable identifiers are redacted before external provider calls. Personalized prompts contain only approved post excerpts, and the Java eligibility result is attached within the backend without sending candidate profile data to the provider.
+- PDF text and intermediate findings enter the provider as untrusted data. Tools are disabled. The service validates exact quotes and numeric support and constructs citation links from stored metadata. The worker logs only sanitized error codes and failure types. Existing cookie CSRF rules apply to writes.

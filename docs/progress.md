@@ -54,6 +54,12 @@
 - Added private PDF retrieval with explicit provider consent and selected-post official retrieval from the approved extraction effective at publication.
 - Added English/Hindi answers, validated citations, abstention, and optional deterministic eligibility. Chat indexing is lazy and uses the current source revision.
 
+### v0.10.0 — Hierarchical and Personalized Document Summarization
+
+- Added V10 durable summary jobs, cached general results, English and Hindi output, and bounded whole-document map-reduce with verified quotations.
+- Added quick, section-wise, eligibility, syllabus, fees and salary, dates, personalized, and amendment comparison modes for authorized document workflows.
+- Added page coverage, OCR gaps, quote and numeric checks, and personalized cache keys that include candidate, policy, source review and assessment date.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -147,13 +153,25 @@ The suite applied V1–V8 to fresh PostgreSQL 16 with pgvector. Five new integra
 
 The full suite applied V1–V9 to PostgreSQL 16 with pgvector. Five chat integration tests and three unit tests cover ownership, scope, index reuse, stale and withdrawn sources, citation validation, abstention, multilingual chunking, and adapter configuration. A full run also found a time-dependent authentication rate-limit test. Its fixture now uses a fixed clock, and the full rerun passed.
 
+## Test & Verification Results (v0.10.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | From `backend/`, `.\mvnw.cmd -B clean package` | 74 passed, 0 failed, 0 errors, 0 skipped. Built `sarkarifit-backend-0.10.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values and AI providers disabled | Passed |
+| Backend image | `docker compose build backend` | Passed |
+| Docker upgrade | Started v0.9.0 on isolated PostgreSQL 16 with pgvector, then started the v0.10.0 image against the same database | V10 applied, readiness was UP, the existing account and extracted private PDF page remained accessible, and disabled summaries returned 503. |
+| Live OpenAI requests | Optional provider smoke test | Unverified. The suite uses deterministic provider fixtures or mocked Spring AI. |
+
+The full suite applied V1–V10 to PostgreSQL 16 with pgvector. Six summary integration tests and one adapter test covered ownership and consent, official cache reuse and withdrawal, each summary mode, profile-version invalidation, comparison citations, unsupported findings, retries, expired leases, and stale writes. The 24-page PDF fixture retained its last-page deadline and cited page 24 after reduction. Coverage reported the unreadable page separately.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V9 for citation chat and pgvector storage. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V10 for document summaries. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.10.0` – `v0.18.0`: hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.11.0` – `v0.18.0`: exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.
