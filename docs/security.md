@@ -37,3 +37,9 @@
 - Uploads validate multipart MIME, signature, filename, and size before saving. PostgreSQL serializes per-account quota enforcement and tracks upload counts. Extraction limits pages and text and uses one scheduled worker per instance.
 - The adapter stores files outside the web root with generated names. The API exposes neither original file paths nor raw PDF download routes. The backend stores official URLs as provenance and does not fetch them.
 - Processing records carry sanitized failure codes. Application logs exclude PDF content and user filenames.
+
+## Implemented in v0.6.0
+
+- Provider access is disabled by default. When enabled, only page text and page numbers from the latest, successfully processed official PDF enter the provider request. Private PDFs and candidate data remain outside this workflow. Recognizable email addresses, Indian mobile numbers, and common PAN and grouped Aadhaar patterns are masked before submission. Original pages are used to validate citations.
+- Source text is passed as untrusted data in a separate message. The integration exposes no model tools. Every proposed fact needs a verified page quotation, and an administrator must confirm the draft and resolve conflicts before publication.
+- Provider requests, responses, and credentials are excluded from application extraction logs. Raw responses, validated proposals, and reviewed snapshots have separate storage. Admin endpoints expose the review record and keep raw provider output internal.

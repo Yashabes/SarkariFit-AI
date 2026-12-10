@@ -41,3 +41,7 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 - `document_pages` stores one-based page numbers, extracted text, and an OCR flag.
 - `ingestion_jobs` stores one job per document, with state, attempts, availability, lease, claim token, page count, and a sanitized error code.
 - `document_upload_rates` stores the current minute bucket and count per account.
+
+### `V6__init_structured_extraction.sql`
+
+`extraction_runs` stores processing state, document and requestor IDs, provider/model, and timestamps. Separate columns retain the raw provider response, validated draft facts, approved facts, and the approved catalog snapshot. Review metadata includes the reviewer, reason, timestamp, and the draft fingerprint. A partial unique index restricts each document to one queued or processing run. Official documents are indexed by recruitment and upload time for the publication gate.

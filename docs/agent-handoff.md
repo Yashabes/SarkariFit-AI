@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.5.0 adds PDF intake and text extraction to the recruitment catalog. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `cffd631` is the tagged v0.4.0 baseline containing the foundation, authentication, candidate, and recruitment APIs.
+V0.6.0 adds structured official-notice extraction and admin review. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `759d2a5` is the tagged v0.5.0 baseline with document and PDF processing.
 
 ## Implementation notes
 
@@ -17,9 +17,12 @@ V0.5.0 adds PDF intake and text extraction to the recruitment catalog. The sourc
 - PDFBox extracts text locally. Pages use one-based numbers. Readable text remains available when another page needs OCR. The worker claims one PostgreSQL job at a time using a lease and a claim token. Page inserts and the terminal state commit together.
 - The local storage adapter uses generated UUID keys. All worker instances serving the same database need access to the same storage root. Compose uses the existing named volume. Keep stored blobs and PostgreSQL data together when backing up.
 
+- V6 adds extraction runs with separate raw, proposed, and reviewed facts. The provider is opt-in via `APP_EXTRACTION_ENABLED` and `OPENAI_API_KEY`. Fixtures replace only the provider in automated integration tests.
+- Approval requires evidence and the current draft fingerprint. The publication gate checks the latest official PDF and latest run. Review stores the approved snapshot separately from the existing catalog fields. Use the reviewed facts and source URLs for later eligibility work.
+
 ## Known limits
 
-The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, structured AI extraction, document revision history, raw downloads, and document deletion are outside this release. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
+The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, document revision history, raw downloads, and document deletion are outside this release. Extraction accepts only successfully processed official PDFs with up to 60,000 source characters. Reviewers handle semantic accuracy and apply catalog changes manually. Provider redaction covers recognizable identifier patterns. Submit only official PDFs that are appropriate to share with the provider. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
 
 ## Run and verify
 
@@ -27,4 +30,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.6.0 introduces Spring AI provider configuration, structured extraction with validated DTOs and evidence, and a basic admin review gate. Use stored page numbers and official URL provenance, and keep extracted facts separate from verified facts. Begin only when explicitly requested.
+V0.7.0 introduces the deterministic Java eligibility engine with four statuses, evidence, and boundary, relaxation, final-year, unknown, and AND/OR coverage. Use reviewed facts and existing rule data to inform deterministic evaluation. Begin only when explicitly requested.

@@ -86,8 +86,13 @@ app:
     max-per-account: ${APP_DOCUMENT_MAX_PER_ACCOUNT:50}
     uploads-per-minute: ${APP_DOCUMENT_UPLOADS_PER_MINUTE:10}
     poll-delay: ${APP_DOCUMENT_POLL_DELAY:2000}
+  extraction:
+    enabled: ${APP_EXTRACTION_ENABLED:false}
+    api-key: ${OPENAI_API_KEY:}
+    model: ${APP_EXTRACTION_MODEL:gpt-4o-mini}
+    poll-delay: ${APP_EXTRACTION_POLL_DELAY:3000}
   service-name: sarkarifit-backend
-  version: 0.5.0
+  version: 0.6.0
   disclaimer: "SarkariFit AI is an independent advisory platform and is not affiliated with any government body. Always verify details on official recruitment portals."
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   mail:

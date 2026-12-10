@@ -6,6 +6,7 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.6.0** adds Spring AI extraction from official PDFs, cited draft facts, and administrator review before document-backed publication.
 - **v0.5.0** adds private and official PDF intake, background text extraction, per-page results, and OCR review status.
 - **v0.4.0** adds administrator-managed recruitment notices and posts, publication controls, and a public job catalog.
 - **v0.3.0** adds candidate profiles, qualifications, experience, and preferences.
@@ -132,6 +133,12 @@ Flyway applies V4 on startup. The catalog starts empty and is populated through 
 Send a multipart PDF to `POST /api/v1/documents` with your access token. An admin can upload an official PDF linked to a recruitment at `POST /api/v1/admin/documents`. Both return a status URL to poll. See the [document API](docs/api.md#document-upload-and-processing) for metadata, page retrieval, and validation.
 
 Flyway applies V5 on startup. Docker Compose stores PDFs in the existing `sarkarifit_storage` volume. The local backend uses `APP_STORAGE_LOCAL_ROOT` (default `./data/storage`, relative to the backend working directory). Defaults allow 10 MiB per file, 250 pages per PDF, 10 upload attempts per account per minute, and 50 stored PDFs per account. Keep the multipart request limit above the file limit to allow form overhead.
+
+## Structured extraction
+
+Flyway applies V6 on startup. Extraction is disabled by default. To enable OpenAI, set `APP_EXTRACTION_ENABLED=true`, provide `OPENAI_API_KEY`, and optionally set `APP_EXTRACTION_MODEL` in `.env` or the backend environment. The default model is `gpt-4o-mini`. Use an official, successfully processed PDF that you are authorized to send to the provider. Existing features run with extraction disabled.
+
+Submit the latest official PDF through the admin extraction API. Check the proposed citations against the stored pages, review the current draft, then approve or reject with a reason. Approved facts are retained separately. Publish through the existing recruitment endpoint. See the [admin extraction API](docs/api.md#official-pdf-extraction-and-review).
 
 ## Timezone Configuration
 

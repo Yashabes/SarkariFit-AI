@@ -31,6 +31,11 @@
 - Added page-numbered PDFBox text extraction, OCR review for unreadable pages, bounded retries, and upload, status, metadata, and page endpoints.
 - Enforced upload size, filename, MIME and signature checks, per-account upload rate and storage quota, and scoped duplicate detection.
 
+### v0.6.0 — Structured Recruitment Extraction
+
+- Added optional OpenAI through Spring AI, a PostgreSQL extraction queue, and typed notice facts with per-field evidence.
+- Added administrator review, correction, rejection, audit history, and publication checks for the latest official PDF and current draft.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -78,13 +83,25 @@ The suite applied V1–V4 to fresh PostgreSQL 16 with pgvector. It closed the v0
 
 The suite applied V1–V5 on fresh PostgreSQL 16/pgvector. Six new document tests covered private access and CSRF, official provenance, page text, image-only and mixed PDFs, corrupt and encrypted inputs, multipart and page limits, deduplication, quota and rate limits, expired claims, and stale worker results.
 
+## Test & Verification Results (v0.6.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | `cd backend`, `.\mvnw.cmd -B clean package` | 44 passed, 0 failed, 0 skipped. Built `sarkarifit-backend-0.6.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values and extraction disabled | Passed |
+| Final backend image | `docker compose build backend` | Passed |
+| Docker upgrade | Started a v0.5.0 database and upgraded it with a v0.6.0 image and extraction disabled | V6 applied, an existing official page was still readable, readiness was UP, and the extraction route returned 503. |
+| Live OpenAI request | Optional provider smoke test | Unverified. Automated tests use a synthetic provider fixture or a mock Spring AI chat model. |
+
+The PostgreSQL suite migrated V1–V6 and exercised admin scope, queued extraction, cited facts, unsupported output, conflicting dates, corrected approval, rejection, and publication gating. The Spring AI unit test verifies the generated schema, tool configuration, and separation between instructions and untrusted document text. The integration suite also verified contact redaction before provider submission.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V5 for document metadata, page text, job state, and upload limits. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V6 for extraction runs, approval data, and review history. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.6.0` – `v0.18.0`: Spring AI structured extraction, deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.7.0` – `v0.18.0`: Deterministic eligibility engine, recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

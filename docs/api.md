@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.5.0)
+# API Reference — SarkariFit AI (v0.6.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -111,3 +111,21 @@ Uploads return 202 with `documentId` and `statusUrl` and set the `Location` head
 Status moves from `PENDING` to `PROCESSING`, then `SUCCEEDED`, `FAILED`, or `NEEDS_REVIEW`. Temporary failures can return the job to `PENDING` for a bounded retry. An image-only, blank, or apparently garbled page returns empty text with `ocrRequired: true`. A document with any such page is marked `NEEDS_REVIEW` with `OCR_REQUIRED`. Corrupt or encrypted PDFs and documents beyond page or extraction limits finish as `FAILED`.
 
 Missing multipart fields return 400, unauthorized admin access returns 401 or 403, and missing or inaccessible scoped records and pages return 404. Duplicate uploads within the same scope and account quota exhaustion return 409. Oversized requests return 413. Bad signatures, MIME types, filenames, and official URLs return 422. Rate-limited uploads return 429.
+
+## Official PDF extraction and review
+
+| Method | Path relative to `/api/v1` | Behavior |
+|---|---|---|
+| POST | `/admin/extractions` | Queue the latest official PDF with `{"documentId":"<uuid>"}`. Returns 202 with `id`, `statusUrl`, and a `Location` header |
+| GET | `/admin/extractions?documentId=<uuid>` | Paginated runs and review decisions for an official document |
+| GET | `/admin/extractions/{id}` | Status, provider/model, official source URL, draft facts, review result, and sanitized failure code |
+| GET | `/admin/extractions/{id}/catalog` | Current catalog snapshot and fingerprint for review |
+| POST | `/admin/extractions/{id}/review` | Approve or reject a run awaiting review, with a reason |
+
+All routes require ADMIN. Upload and finish PDF ingestion before submitting. Only the latest attached official PDF with successful text ingestion is eligible. A disabled provider returns 503, private or missing documents return 404, a pending run or unreadable PDF returns 409, excessive input returns 422, and the sixth submission within a minute for an admin returns 429.
+
+Runs progress through `PENDING`, `PROCESSING`, and `NEEDS_REVIEW` or `FAILED`. A decision yields `APPROVED` or `REJECTED`. Each fact uses `{"value":12,"evidence":{"page":2,"quote":"Total vacancies: 12"}}`. Missing facts stay null. Conflicts include both source quotations. Date values use ISO dates, and text facts quote the source with whitespace normalization.
+
+For approval, submit `{"decision":"APPROVE","reason":"Checked the notice pages and current catalog draft","catalogFingerprint":"<fingerprint>"}`. To correct the proposal, include a complete replacement `facts` object in the same request. Its citations and consistency are checked again. A rejection takes `{"decision":"REJECT","reason":"Conditions could not be verified"}`. The reviewed post names must match the draft titles. Populated catalog vacancy counts, notice number, application dates and links, and age bounds require matching cited facts.
+
+Review preserves the approved facts and exact draft snapshot. The existing publish endpoint returns 409 if the latest official PDF or latest extraction lacks approval for the current draft. A later draft edit invalidates the previous approval. Approval records verified data without applying model edits automatically. Existing published notices stay visible until an admin withdraws them.

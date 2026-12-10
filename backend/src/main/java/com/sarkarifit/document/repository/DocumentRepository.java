@@ -47,7 +47,7 @@ public class DocumentRepository {
     }
 
     public boolean lockRecruitment(UUID recruitment) {
-        return jdbc.sql("SELECT id FROM recruitments WHERE id = :id FOR KEY SHARE")
+        return jdbc.sql("SELECT id FROM recruitments WHERE id = :id FOR NO KEY UPDATE")
                 .param("id", recruitment).query(UUID.class).optional().isPresent();
     }
 
@@ -55,8 +55,8 @@ public class DocumentRepository {
             String name, long length, String checksum) {
         return jdbc.sql("""
                 INSERT INTO documents
-                    (id, uploader_id, scope, recruitment_id, official_url, publication_date, file_name, size_bytes, sha256)
-                VALUES (:id, :uploader, :scope, :recruitment, :url, :published, :name, :length, :checksum)
+                    (id, uploader_id, scope, recruitment_id, official_url, publication_date, file_name, size_bytes, sha256, created_at)
+                VALUES (:id, :uploader, :scope, :recruitment, :url, :published, :name, :length, :checksum, clock_timestamp())
                 ON CONFLICT DO NOTHING
                 """).param("id", id).param("uploader", uploader)
                 .param("scope", recruitment == null ? "PRIVATE" : "OFFICIAL")

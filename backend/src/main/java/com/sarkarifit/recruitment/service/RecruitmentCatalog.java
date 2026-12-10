@@ -12,6 +12,7 @@ import com.sarkarifit.recruitment.entity.JobPost;
 import com.sarkarifit.recruitment.entity.Organization;
 import com.sarkarifit.recruitment.entity.Recruitment;
 import com.sarkarifit.recruitment.entity.RecruitmentSource;
+import com.sarkarifit.recruitment.repository.CatalogReviewRepository;
 import com.sarkarifit.recruitment.repository.JobPostRepository;
 import com.sarkarifit.recruitment.repository.OrganizationRepository;
 import com.sarkarifit.recruitment.repository.RecruitmentRepository;
@@ -40,14 +41,17 @@ public class RecruitmentCatalog {
     private final RecruitmentRepository recruitments;
     private final JobPostRepository posts;
     private final Clock clock;
+    private final CatalogReviewRepository publicationReview;
 
     public RecruitmentCatalog(OrganizationRepository organizations, RecruitmentSourceRepository sources,
-            RecruitmentRepository recruitments, JobPostRepository posts, Clock clock) {
+            RecruitmentRepository recruitments, JobPostRepository posts, Clock clock,
+            CatalogReviewRepository publicationReview) {
         this.organizations = organizations;
         this.sources = sources;
         this.recruitments = recruitments;
         this.posts = posts;
         this.clock = clock;
+        this.publicationReview = publicationReview;
     }
 
     public PageResponse<JobPostData.Response> search(RecruitmentSearch search, Pageable page) {
@@ -162,6 +166,7 @@ public class RecruitmentCatalog {
             if (!posts.existsByRecruitmentId(id)) {
                 throw new BusinessValidationException("Add at least one post before publishing a recruitment.");
             }
+            publicationReview.requireApprovedIfDocumentLinked(id);
             recruitment.publish(clock.instant());
         }
         return RecruitmentData.Response.from(recruitment);
