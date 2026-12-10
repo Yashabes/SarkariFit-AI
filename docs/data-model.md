@@ -51,3 +51,8 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 - `candidate_qualifications.final_year` is nullable and applies only to pursuing qualifications. Existing records keep an unknown final-year status.
 - `post_eligibility_policies` stores a validated typed JSON policy and an optional official document FK for its citations. Its presence contributes to the V6 catalog review fingerprint.
 - `eligibility_results` keeps one latest evaluation per user and post, with profile version, rule fingerprint, evaluation timestamp, status, and the cited rule result tree. User and post deletion cascade to these results.
+
+### `V8__init_recommendation_matches.sql`
+
+- `job_matches` is a replaceable cache keyed by candidate and post. Entries contain the profile version, rule fingerprint, India evaluation date, and the deterministic decision including cited explanations. Both foreign keys cascade on deletion.
+- The existing published catalog and normalized preference tables drive the shortlist. An application deadline index supports shortlist queries. Scenario requests use the same policy and candidate facts without writing a scenario record.

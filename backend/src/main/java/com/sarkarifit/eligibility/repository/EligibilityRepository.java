@@ -7,13 +7,34 @@ import com.sarkarifit.eligibility.model.EligibilityPolicy;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class EligibilityRepository {
+
+    private static final String SNAPSHOTS = """
+            SELECT p.id, p.opens_on, p.closes_on, v.data::text,
+                   encode(digest(v.data::text, 'sha256'), 'hex') AS version
+            FROM job_posts p JOIN recruitments r ON r.id = p.recruitment_id
+            LEFT JOIN eligibility_rules e ON e.post_id = p.id
+            LEFT JOIN post_eligibility_policies policy ON policy.post_id = p.id
+            LEFT JOIN documents doc ON doc.id = policy.source_document_id
+            CROSS JOIN LATERAL (SELECT jsonb_build_object(
+                'engine', '0.7.0',
+                'policy', policy.policy,
+                'baseline', to_jsonb(e),
+                'sourceDocumentId', policy.source_document_id,
+                'url', COALESCE(doc.official_url, r.official_notice_url),
+                'latestDocumentId', (SELECT id FROM documents WHERE recruitment_id = r.id AND scope = 'OFFICIAL'
+                   ORDER BY created_at DESC, id DESC LIMIT 1)
+            ) AS data) v
+            """;
 
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -36,28 +57,27 @@ public class EligibilityRepository {
     }
 
     public Optional<PostSnapshot> find(UUID postId, boolean publishedOnly) {
-        return jdbc.sql("""
-                SELECT p.opens_on, p.closes_on, v.data::text,
-                       encode(digest(v.data::text, 'sha256'), 'hex') AS version
-                FROM job_posts p JOIN recruitments r ON r.id = p.recruitment_id
-                LEFT JOIN eligibility_rules e ON e.post_id = p.id
-                LEFT JOIN post_eligibility_policies policy ON policy.post_id = p.id
-                LEFT JOIN documents doc ON doc.id = policy.source_document_id
-                CROSS JOIN LATERAL (SELECT jsonb_build_object(
-                    'engine', '0.7.0',
-                    'policy', policy.policy,
-                    'baseline', to_jsonb(e),
-                    'sourceDocumentId', policy.source_document_id,
-                    'url', COALESCE(doc.official_url, r.official_notice_url),
-                    'latestDocumentId', (SELECT id FROM documents WHERE recruitment_id = r.id AND scope = 'OFFICIAL'
-                       ORDER BY created_at DESC, id DESC LIMIT 1)
-                ) AS data) v
-                WHERE p.id = :id AND (:publishedOnly = false OR r.published_at IS NOT NULL)
-                """).param("id", postId).param("publishedOnly", publishedOnly)
-                .query((row, index) -> new PostSnapshot(row.getObject("opens_on", LocalDate.class),
-                        row.getObject("closes_on", LocalDate.class), row.getString("version"),
-                        read(row.getString("data")))).optional();
+        return jdbc.sql(SNAPSHOTS + " WHERE p.id = :id AND (:publishedOnly = false OR r.published_at IS NOT NULL)")
+                .param("id", postId).param("publishedOnly", publishedOnly).query(this::mapSnapshot)
+                .optional().map(PublishedSnapshot::snapshot);
     }
+
+    public Map<UUID, PostSnapshot> findPublished(List<UUID> postIds) {
+        if (postIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql(SNAPSHOTS + " WHERE p.id IN (:ids) AND r.published_at IS NOT NULL")
+                .param("ids", postIds).query(this::mapSnapshot).list().stream()
+                .collect(Collectors.toMap(PublishedSnapshot::postId, PublishedSnapshot::snapshot));
+    }
+
+    private PublishedSnapshot mapSnapshot(java.sql.ResultSet row, int index) throws java.sql.SQLException {
+        return new PublishedSnapshot(row.getObject("id", UUID.class),
+                new PostSnapshot(row.getObject("opens_on", LocalDate.class),
+                        row.getObject("closes_on", LocalDate.class), row.getString("version"), read(row.getString("data"))));
+    }
+
+    private record PublishedSnapshot(UUID postId, PostSnapshot snapshot) {}
 
     public String sourcePage(UUID documentId, int page) {
         return jdbc.sql("""

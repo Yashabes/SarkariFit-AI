@@ -92,7 +92,7 @@ app:
     model: ${APP_EXTRACTION_MODEL:gpt-4o-mini}
     poll-delay: ${APP_EXTRACTION_POLL_DELAY:3000}
   service-name: sarkarifit-backend
-  version: 0.7.0
+  version: 0.8.0
   disclaimer: "SarkariFit AI is an independent advisory platform and is not affiliated with any government body. Always verify details on official recruitment portals."
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   mail:

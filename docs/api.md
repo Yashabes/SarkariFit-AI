@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.7.0)
+# API Reference — SarkariFit AI (v0.8.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -181,3 +181,29 @@ Example manual policy for a draft post. The section references are synthetic.
 - `ATTRIBUTE` accepts `NATIONALITY`, `DOMICILE`, or `GENDER` and a list of accepted values. `PHYSICAL` accepts `HEIGHT_CM`, `WEIGHT_KG`, `CHEST_UNEXPANDED_CM`, `CHEST_EXPANDED_CM`, and `CHEST_EXPANSION_CM`, with inclusive minimum or maximum bounds. `MANUAL` records a requirement that needs verification.
 
 Posts without a configured policy remain evaluable. Known standalone baseline checks can identify failures, and the complete eligibility requirements still need verification. Document-backed legacy posts require a structured policy for a definitive result.
+
+## Personalized recommendations and scenarios
+
+| Method | Path relative to `/api/v1` | Behavior |
+|---|---|---|
+| GET | `/jobs/recommended` | Returns recommendations for the signed-in candidate |
+| POST | `/eligibility/scenarios` | Compares current and projected eligibility for a published post |
+
+Recommendations support `organization` (code), `category`, and `location` as case-insensitive exact filters, plus `applicationStatus` and `eligibilityStatus`. Closed posts are omitted by default. The list contains eligible, conditional, and needs-verification posts. Each item includes its official links, preference reasons, and cited eligibility checks. The response includes `missingProfileFields`, `profileVersion`, and `evaluatedOn`.
+
+`jobs` uses the standard zero-based page envelope with default `size=20` and maximum 50. The SQL shortlist is limited to 200 posts per filter combination. `shortlistTruncated` indicates that additional published posts matched the SQL filters. Totals and rank cover the analyzed shortlist. Preference fit scores one point each for organization, category, location, and technical focus. Focus matches category labels `TECHNICAL` or `NON_TECHNICAL` with case and hyphen normalization. A candidate who declines relocation and has saved locations sees only posts in those locations. When no location is saved, the response prompts for one.
+
+Example scenario body with illustrative dates:
+
+```json
+{
+  "postId": "<uuid>",
+  "asOf": "2027-06-30",
+  "continueCurrentEmployment": true,
+  "projectedQualifications": [
+    {"level": "UG", "degree": "B.Tech", "branch": "Civil Engineering", "completionDate": "2027-06-01"}
+  ]
+}
+```
+
+The scenario date must be today or later in India. Up to ten projected qualifications may be added, each with a completion date between today and the scenario date. Continuing employment is opt-in. With the option off, current jobs accrue through today. Existing qualifications do not automatically become completed. The response contains `current`, `projected`, and the assumptions used. Each result shows application status independently, and all official policy cutoff dates stay fixed. Both endpoints require authentication and return `Cache-Control: no-store`. Cookie-authenticated scenario requests require CSRF. Draft and missing scenario posts return 404.

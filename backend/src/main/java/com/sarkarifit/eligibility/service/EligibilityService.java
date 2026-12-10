@@ -80,20 +80,23 @@ public class EligibilityService {
             throw missingPost();
         }
         PostSnapshot snapshot = repository.find(postId, true).orElseThrow(EligibilityService::missingPost);
-        CandidateFacts candidate = candidate(userId);
+        Instant timestamp = clock.instant();
+        var result = assess(postId, snapshot, candidateFacts(userId), timestamp.atZone(NOTICE_ZONE).toLocalDate(), timestamp);
+        repository.saveResult(userId, result);
+        return result;
+    }
+
+    public EligibilityDecision assess(UUID postId, PostSnapshot snapshot, CandidateFacts candidate,
+            LocalDate asOf, Instant timestamp) {
         EligibilityPolicy policy = snapshot.data().hasNonNull("policy")
                 ? storedPolicy(snapshot.data().get("policy")) : baseline(snapshot.data());
         var source = new EligibilityEngine.Source(snapshot.data().get("url").asText(), snapshot.sourceDocumentId());
-        Instant timestamp = clock.instant();
-        LocalDate today = timestamp.atZone(NOTICE_ZONE).toLocalDate();
-        var mandatory = engine.evaluate(policy.mandatory(), candidate, today, source);
+        var mandatory = engine.evaluate(policy.mandatory(), candidate, asOf, source);
         List<EligibilityRule> optional = policy.optional() == null ? List.of() : policy.optional();
-        EligibilityDecision result = new EligibilityDecision(postId, engine.status(mandatory),
-                ApplicationStatus.at(snapshot.opensOn(), snapshot.closesOn(), today), candidate.profileVersion(),
+        return new EligibilityDecision(postId, engine.status(mandatory),
+                ApplicationStatus.at(snapshot.opensOn(), snapshot.closesOn(), asOf), candidate.profileVersion(),
                 snapshot.version(), timestamp, mandatory,
-                optional.stream().map(rule -> engine.evaluate(rule, candidate, today, source)).toList());
-        repository.saveResult(userId, result);
-        return result;
+                optional.stream().map(rule -> engine.evaluate(rule, candidate, asOf, source)).toList());
     }
 
     @Transactional(readOnly = true)
@@ -138,7 +141,7 @@ public class EligibilityService {
         return id;
     }
 
-    private CandidateFacts candidate(UUID userId) {
+    public CandidateFacts candidateFacts(UUID userId) {
         CandidateProfileEntity profile = profiles.findByUserId(userId).orElse(null);
         var education = qualifications.findAllByUserIdOrderByCreatedAtDescIdAsc(userId, Pageable.unpaged())
                 .map(q -> new CandidateFacts.Qualification(q.getLevel(), q.getDegreeName(), q.getBranchOrStream(),

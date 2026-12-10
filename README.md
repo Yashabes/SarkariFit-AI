@@ -6,6 +6,7 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.8.0** adds personalized job recommendations and future eligibility scenarios using deterministic rules.
 - **v0.7.0** adds deterministic candidate eligibility for published posts, configurable official rules, and cited explanations.
 - **v0.6.0** adds Spring AI extraction from official PDFs, cited draft facts, and administrator review before document-backed publication.
 - **v0.5.0** adds private and official PDF intake, background text extraction, per-page results, and OCR review status.
@@ -144,6 +145,10 @@ Submit the latest official PDF through the admin extraction API. Check the propo
 ## Candidate eligibility
 
 Flyway applies V7 on startup. An administrator can configure a cited eligibility policy on a draft post. Candidates can call `GET /api/v1/jobs/{postId}/eligibility` with their access token to evaluate their saved profile. The response includes the eligibility status, official evidence, and a separate application status. The engine uses Java rules and works with AI extraction disabled. See the [eligibility API](docs/api.md#deterministic-candidate-eligibility).
+
+## Recommendations and future eligibility
+
+Flyway applies V8 on startup. Save job preferences and candidate facts, then call `GET /api/v1/jobs/recommended` with your access token. Recommendations provide official links, preference reasons, eligibility explanations, and missing profile inputs. Use `POST /api/v1/eligibility/scenarios` to compare current eligibility with a future date and explicitly stated qualifications or continuing employment. See the [recommendation API](docs/api.md#personalized-recommendations-and-scenarios).
 
 ## Timezone Configuration
 

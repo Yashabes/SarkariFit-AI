@@ -5,6 +5,14 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-11
+
+### Added
+
+- Private SQL shortlisting, deterministic recommendation ranking, filters, pagination, official links, and missing-profile prompts.
+- Flyway V8 for version-aware match caching and post-commit invalidation after candidate profile or preference changes.
+- Future eligibility scenarios for explicit projected qualifications and continuing employment, with current and projected outcomes and separate application statuses.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added

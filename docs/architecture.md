@@ -21,8 +21,10 @@ SarkariFit AI is built as a **modular monolith** in a single Spring Boot (Java 2
   - `com.sarkarifit.ai` provides the Spring AI provider adapter, typed extraction, source validation, and admin review.
 - Implemented in `v0.7.0`:
   - `com.sarkarifit.eligibility` evaluates cited Java rules against the signed-in candidate and stores the latest decision.
+- Implemented in `v0.8.0`:
+  - `com.sarkarifit.recommendation` handles SQL shortlisting, deterministic ranking, and eligibility scenarios.
 - Planned feature packages (added incrementally per milestone):
-  - `recommendation`, `discovery`, `notification`, `tracker`.
+  - `discovery`, `notification`, `tracker`.
 
 ## Key Design Decisions
 
@@ -69,3 +71,11 @@ The validator requires a matching source quotation for each fact and checks nume
 Admins enter typed rules with evidence while a post is a draft. The policy and its source document ID contribute to the existing V6 review fingerprint when a policy exists. Old snapshots retain their fingerprint for posts without a policy. A newer official PDF requires the policy citations to be checked against the newer source before republication.
 
 Candidate evaluation reads the published post and its policy and uses the existing account lock to obtain a consistent profile, qualification, and experience snapshot. Java evaluates the rule tree. The latest decision keeps the profile version, rule fingerprint, evaluation time, and cited results. The eligible status is independent of the published post's application window.
+
+### v0.8.0
+
+PostgreSQL shortlists published posts using application status, request filters, saved preferences, and location restrictions. The recommendation service reads the account's current profile once, fetches rule snapshots in a batch, and evaluates cache misses with the same Java eligibility function as the single-post endpoint. It ranks eligible posts before conditional and needs-verification posts, then applies preference score, deadline, and post ID.
+
+A match cache entry is reusable for the same candidate revision, post rule fingerprint, India calendar day, and application status. Candidate change events delete older entries after commit. On the next request the fresh shortlist reflects publication and withdrawal, and rule version changes trigger a fresh evaluation. Ranking weights and request filters are applied when serving each request.
+
+Scenario requests use a read-only database snapshot and a temporary candidate profile. The same published policy applies to both the current and projected outcomes. The official cutoff dates stay fixed. Scenario results are returned directly without writing candidate facts, recommendations, or eligibility results.

@@ -2,13 +2,13 @@
 
 ## Current scope
 
-V0.7.0 adds deterministic, evidence-backed candidate eligibility. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `49cfaf3` is the tagged v0.6.0 baseline with structured extraction and review.
+V0.8.0 adds personalized recommendations and future eligibility scenarios. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `28cf678` is the tagged v0.7.0 deterministic eligibility baseline.
 
 ## Implementation notes
 
 - Java 21, Spring Boot, PostgreSQL 16 with pgvector, Flyway, and Hibernate schema validation. Use the Maven Wrapper in `backend/`.
 - V3 initializes schema only. Candidate services initialize singleton settings lazily under an account row lock. Account and authentication APIs stay on their existing entry points.
-- The profile revision covers profile fields, qualifications, experience, and job preferences. Future matching should consume `CandidateProfileChangedEvent` after transaction commit and use the latest stored revision. The event is in-process. Notification preferences have their own persistence and do not trigger matching revisions.
+- The profile revision covers profile fields, qualifications, experience, and job preferences. Recommendation cache invalidation consumes `CandidateProfileChangedEvent` after commit and removes entries for previous revisions. The event is in-process. Notification preferences have their own persistence and do not trigger matching revisions.
 - The API uses GET/PATCH for the profile and CRUD for its qualification and experience collections. Null PATCH fields retain existing values. See [API reference](api.md).
 - V4 adds organizations, sources, notices, job posts, and typed rule data. The notice row is the publication boundary and lock target. Posts have their own IDs and codes. A publication timestamp is required by both public job queries.
 - Source and official links are stored without fetching them. Administrators confirm provenance before publishing. Dates are inclusive calendar days in India. Missing facts stay nullable, and application status is independent of eligibility. Future modules can use stable recruitment and post IDs when adding document and evidence associations.
@@ -23,9 +23,12 @@ V0.7.0 adds deterministic, evidence-backed candidate eligibility. The source of 
 - V7 adds typed post policies, optional final-year facts, and latest candidate decision records. The policy contributes to the V6 snapshot when present. Admins write it against a draft, and review binds document-backed publication to the latest official evidence.
 - Java evaluates mandatory and optional ALL/ANY rules using the account-locked candidate snapshot. The latest result is overwritten per account and post and carries both version identities and official evidence. Applications and eligibility keep separate statuses.
 
+- V8 adds `job_matches` as a replaceable cache. Recommendation requests shortlist up to 200 posts in PostgreSQL, evaluate with the existing eligibility engine, then paginate by eligibility tier, preference fit, deadline, and post ID. A changed profile revision or rule fingerprint causes a fresh calculation. Each request filters against current publication state.
+- Scenarios are read-only and hold the published rule and cutoff dates fixed. Explicit qualifications are projected as completed on the supplied dates. Ongoing work extends only when requested. Scenario inputs and results do not update candidate records.
+
 ## Known limits
 
-Admins create eligibility policies from verified official evidence. Free-text requirements and legacy gaps require manual verification. Final-year declarations are self-reported and eligibility remains advisory. The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, document revision history, raw downloads, and document deletion are outside this release. Extraction accepts only successfully processed official PDFs with up to 60,000 source characters. Reviewers handle semantic accuracy and apply catalog changes manually. Provider redaction covers recognizable identifier patterns. Submit only official PDFs that are appropriate to share with the provider. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
+Recommendation rank is scoped to the bounded shortlist. Narrow the filters when it is truncated. Technical focus uses the current category labels. Profile-triggered refresh happens on the next recommendation request. Admins create eligibility policies from verified official evidence. Free-text requirements and legacy gaps require manual verification. Final-year declarations are self-reported and eligibility remains advisory. The catalog relies on manual verification. The document worker flags unreadable pages for review. OCR, table reconstruction, document revision history, raw downloads, and document deletion are outside this release. Extraction accepts only successfully processed official PDFs with up to 60,000 source characters. Reviewers handle semantic accuracy and apply catalog changes manually. Provider redaction covers recognizable identifier patterns. Submit only official PDFs that are appropriate to share with the provider. The worker runs PDFBox in-process with bounded file, page, and output sizes. A process crash between writing a blob and committing PostgreSQL metadata can leave an unreferenced local file.
 
 ## Run and verify
 
@@ -33,4 +36,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.8.0 introduces a SQL shortlist and ranking, personalized recommendations, profile-triggered matching, and future eligibility scenarios based on stated rule and candidate dates. Reuse the deterministic policy evaluator and keep eligibility separate from application status. Begin only when explicitly requested.
+V0.9.0 introduces pgvector embeddings, metadata-filtered RAG, scoped chat sessions, and citations. Preserve document ownership and verified version boundaries, and test cross-user and wrong-version retrieval. Begin only when explicitly requested.

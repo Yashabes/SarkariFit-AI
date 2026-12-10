@@ -49,3 +49,8 @@
 - Eligibility is evaluated for the authenticated user. The candidate endpoint accepts a post ID and derives ownership from the principal. Results are marked private with no-store caching.
 - Only administrators can configure a policy, and writes require a draft post and retain the existing JWT and cookie CSRF rules. Published candidates cannot access draft posts through eligibility.
 - A document-backed citation must match the stored official page. Evaluation uses the candidate profile inside the backend and sends no data to any AI provider. Stored explanations avoid raw candidate identifiers and measurements.
+
+## Implemented in v0.8.0
+
+- Recommendation and scenario routes require authentication. User IDs come from the principal and the recommendation cache is keyed by account. Candidate responses use no-store caching.
+- Scenarios accept temporary assumptions through a CSRF-protected write route and evaluate them in a read-only transaction. Candidate data stays inside the backend and the published catalog is the source of the rules.

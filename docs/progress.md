@@ -42,6 +42,12 @@
 - Added age, qualification, final-year, experience, nationality, domicile, and physical checks, with a manual verification outcome for unresolved requirements.
 - Added V7 and authenticated eligibility results with candidate and rule versions, evidence, and separate application status.
 
+### v0.8.0 — Personalized Recommendations and Future Eligibility
+
+- Added a published-post SQL shortlist, private recommendation filters, preference scoring, deterministic ranking, and pagination.
+- Added V8 job match caching keyed to candidate and rule revisions, with post-commit invalidation after candidate changes.
+- Added read-only scenarios for explicitly projected qualifications and continuing work with fixed official policy dates.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -112,13 +118,24 @@ The PostgreSQL suite migrated V1–V6 and exercised admin scope, queued extracti
 
 The suite applied V1–V7 and added eight evaluator unit tests and two API and persistence integration tests. Coverage includes leap birthdays, changed and inclusive cutoffs, conditional and stacked relaxations, qualification alternatives, final-year proof, incomplete facts, AND/OR precedence, overlapping work periods, physical bounds, official citations, and owner-scoped results. The first full run exposed competing document workers in different test contexts. Test-profile polling was delayed so the document tests exercise their own worker and storage fixture. The rerun passed.
 
+## Test & Verification Results (v0.8.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | From `backend/`, `.\mvnw.cmd -B clean package` | 59 passed, 0 failed, 0 errors, 0 skipped. Built `sarkarifit-backend-0.8.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values and extraction disabled | Passed |
+| Final backend image | `docker compose build backend` | Passed |
+| Docker upgrade | Started v0.7.0 with an existing candidate and published post in PostgreSQL 16 with pgvector, then upgraded to v0.8.0 | V8 applied, readiness was UP, and the existing records produced an eligible recommendation and a future scenario with CLOSED application status. |
+
+The suite applied V1–V8 to fresh PostgreSQL 16 with pgvector. Five new integration tests cover ranking, filters, preferences, paging and its shortlist limit, owner isolation, cache invalidation, publication and policy changes, and scenarios with fixed official cutoffs and no writes.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V7 for eligibility policies, final-year qualification flags, and evaluation results. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, including V8 for recommendation match caching. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.8.0` – `v0.18.0`: Recommendations, pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.9.0` – `v0.18.0`: pgvector RAG, hierarchical summarization, exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

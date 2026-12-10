@@ -13,7 +13,7 @@
 
     <groupId>com.sarkarifit</groupId>
     <artifactId>sarkarifit-backend</artifactId>
-    <version>0.7.0</version>
+    <version>0.8.0</version>
     <name>SarkariFit AI Backend</name>
     <description>Independent government recruitment intelligence and eligibility advisory platform backend</description>
 

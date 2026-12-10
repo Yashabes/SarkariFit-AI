@@ -88,6 +88,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/jobs/recommended").authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/health",
                                 "/api/v1/jobs",
