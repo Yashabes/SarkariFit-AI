@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.10.0 adds whole-document and personalized summarization. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `1db2ec0` is the tagged v0.9.0 baseline.
+V0.11.0 adds exam and syllabus comparison and preparation guidance. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `24fc773` is the tagged v0.10.0 baseline.
 
 ## Implementation notes
 
@@ -34,7 +34,14 @@ V0.10.0 adds whole-document and personalized summarization. The source of truth 
 - General modes map every readable page in order, grouped by detectable headings and token budget, then recursively reduce bounded groups of cited findings. Key facts, exceptions, conflicts, and explicit unknowns carry through independently of highlight selection. Per-section modes retain the cited findings. Amendment comparison pairs explicit PDFs and requires evidence from both sides for a claimed change.
 - Private PDF requests need consent and the owner. Published official requests use the current reviewed PDF. The administrator route can summarize draft official PDFs. Official general results can be shared when the requesting user has access to the source. Personalized output uses only approved post excerpts for the provider and attaches a Java assessment locally. The cache binds those results to the owner, profile revision, rule fingerprint, review, and India calendar date.
 
+- The exam module batches published post metadata and the current approved review in a read-only repeatable-read transaction. PDF-backed posts require current approved evidence. Published manual postings use existing catalog fields and link to the notice without page citations. Comparison preserves null facts and renders display labels and guidance in English or Hindi.
+- Syllabus overlap uses literal matches after Unicode, case, whitespace, suffix punctuation, and dash normalization, and retains the official term from each post. It requires supporting text in the approved quote. Exclusion and reference clauses are withheld. Preparation uses confirmed topics and cited selection stages, with an official-source check when details are incomplete.
+- Optional suggestions use the existing RAG embedding adapter and share the account budget in `chat_rates`. Requests send only bounded, screened official topic labels. Provider failures degrade to the deterministic response. Suggestions have no effect on topic overlap or preparation. Evidence is rechecked if suggestions are requested.
+- V0.11.0 adds no schema migration. Keep the existing review and publication boundaries when adding new sources.
+
 ## Known limits
+
+Syllabus comparison reads the approved excerpt for each selected post. It does not expand external annexures, translate source terms, or infer topic equivalence. Up to 24 cited topics per post enter comparison. Optional matching considers up to 60 labels and returns up to ten suggestions. A topic shown for one post can appear elsewhere in the full notices.
 
 Summary inputs are limited to 500,000 readable characters per PDF and 320 chunks total per job. OCR pages remain visible as coverage gaps. Heading and table interpretation depend on PDFBox text order and can need manual review. General mode summaries are advisory. Amendment comparison has no automatic corrigendum linking. Terminal summaries retain their failure status, and interrupted attempts may repeat provider calls. Live OpenAI smoke verification is separate from the automated test fixtures.
 
@@ -48,4 +55,4 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.11.0 introduces verified exam comparison, syllabus overlap, preparation guidance, and English/Hindi responses. Preserve unknown facts, official citations, and document ownership and version boundaries. Begin only when explicitly requested.
+V0.12.0 introduces scheduled official-source discovery, adapters, deduplication, retries, and discovery logs. It requires fixture tests and live-source verification where available. Begin only when explicitly requested.

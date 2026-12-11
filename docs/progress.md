@@ -60,6 +60,12 @@
 - Added quick, section-wise, eligibility, syllabus, fees and salary, dates, personalized, and amendment comparison modes for authorized document workflows.
 - Added page coverage, OCR gaps, quote and numeric checks, and personalized cache keys that include candidate, policy, source review and assessment date.
 
+### v0.11.0 — Exam Comparison, Syllabus Analysis, and Preparation
+
+- Added cited comparisons for two to five published posts and localized preparation guidance for one to five posts.
+- Added deterministic syllabus normalization, per-post evidence status, common and unique topics within the excerpts, and optional advisory embedding matches.
+- Reused V4, V6, and V9 data. No database migration or new deployment configuration was required.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -165,13 +171,25 @@ The full suite applied V1–V9 to PostgreSQL 16 with pgvector. Five chat integra
 
 The full suite applied V1–V10 to PostgreSQL 16 with pgvector. Six summary integration tests and one adapter test covered ownership and consent, official cache reuse and withdrawal, each summary mode, profile-version invalidation, comparison citations, unsupported findings, retries, expired leases, and stale writes. The 24-page PDF fixture retained its last-page deadline and cited page 24 after reduction. Coverage reported the unreadable page separately.
 
+## Test & Verification Results (v0.11.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | From `backend/`, `.\mvnw.cmd -B clean package` | 79 passed, 0 failed, 0 errors, 0 skipped. Built `sarkarifit-backend-0.11.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral environment values and AI providers disabled | Passed |
+| Backend image | `docker compose build backend` | Passed on the corrected source. The first image build used an earlier source snapshot with a missing import. |
+| Docker upgrade | Started v0.10.0 on isolated PostgreSQL 16 with pgvector, then ran v0.11.0 on the same database | Readiness was UP, schema remained V10, and the existing account and reviewed records supported cited comparisons, exact overlap, and Hindi preparation with AI disabled. |
+| Live embeddings | Optional provider smoke test | Unverified. The test suite uses synthetic vectors and covers provider failure. |
+
+The full suite applied V1–V10 on PostgreSQL 16 with pgvector. The five new integration tests covered approved evidence and unknown facts, exact topic overlap, English and Hindi responses, authenticated and CSRF-protected routes, draft and superseded evidence, and advisory matching with provider failure. The targeted run found an age fixture missing its required cutoff date. The corrected full rerun passed.
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, including V10 for document summaries. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, through V10. V0.11.0 uses the existing schema. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.11.0` – `v0.18.0`: exam/syllabus comparison, scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.12.0` – `v0.18.0`: scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.

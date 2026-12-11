@@ -7,6 +7,7 @@ import com.sarkarifit.ai.rag.repository.ChatRepository;
 import com.sarkarifit.ai.rag.repository.RagSourceRepository;
 import com.sarkarifit.ai.rag.repository.RagSourceRepository.Hit;
 import com.sarkarifit.ai.rag.repository.RagSourceRepository.Source;
+import com.sarkarifit.ai.service.AiRequestBudget;
 import com.sarkarifit.ai.service.OfficialSourceRedactor;
 import com.sarkarifit.common.exception.BusinessValidationException;
 import com.sarkarifit.common.exception.ConflictException;
@@ -41,6 +42,7 @@ public class ChatService {
     private final RagIndexer indexer;
     private final ObjectProvider<RagProvider> providers;
     private final RagSettings settings;
+    private final AiRequestBudget budget;
     private final EligibilityRepository policy;
     private final EligibilityService eligibility;
     private final Clock clock;
@@ -49,13 +51,14 @@ public class ChatService {
     private final TransactionTemplate snapshot;
 
     public ChatService(ChatRepository chats, RagSourceRepository sources, RagIndexer indexer,
-            ObjectProvider<RagProvider> providers, RagSettings settings, EligibilityRepository policy,
+            ObjectProvider<RagProvider> providers, RagSettings settings, AiRequestBudget budget, EligibilityRepository policy,
             EligibilityService eligibility, Clock clock, MeterRegistry metrics, PlatformTransactionManager manager) {
         this.chats = chats;
         this.sources = sources;
         this.indexer = indexer;
         this.providers = providers;
         this.settings = settings;
+        this.budget = budget;
         this.policy = policy;
         this.eligibility = eligibility;
         this.clock = clock;
@@ -238,7 +241,7 @@ public class ChatService {
     }
 
     private void acquire(UUID owner) {
-        if (!chats.acquire(owner, settings.requestsPerMinute())) {
+        if (!budget.acquire(owner)) {
             throw ChatFailure.rateLimit();
         }
     }

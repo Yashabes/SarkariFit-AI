@@ -96,3 +96,10 @@ Scenario requests use a read-only database snapshot and a temporary candidate pr
 - PostgreSQL owns the durable queue and result cache. Claims use `SKIP LOCKED`, a token and a renewable lease. The dedicated summary scheduler heartbeats between provider calls, and expired claims become eligible for recovery. Provider failures retry at most three attempts. Final writes require the current claim token and lease.
 - General summaries cache by immutable PDF IDs and checksums, mode, language, model, and chunk configuration. Owner-specific keys also use the owner, approved review, rule and profile versions, and India assessment date. Personalized prompts use only reviewed facts for the selected official post. The Java assessment attaches locally.
 - Summary provider calls use the existing Spring AI/OpenAI stack. Map output is checked against exact source quotes and numeric tokens. Reduction selects existing findings, while comparison checks citation IDs, source sides, and cited numeric support.
+
+
+### v0.11.0
+
+- The exam module reads selected published posts and approved official evidence in two bounded batch queries within a read-only repeatable-read snapshot. It reuses the RAG official-evidence query for the latest approved PDF. Manual catalog records have notice-level citations, and PDF-backed posts with stale evidence expose unknown fields.
+- Syllabus analysis normalizes literal topic labels and keeps the official wording and citations for each occurrence. Parsing respects bracketed qualifiers and screens exclusions and unresolved references. Planning uses exact matches, verified selection stages, and localized templates. No candidate data or AI provider is required for these operations.
+- Opt-in semantic proposals use the existing embedding adapter outside the read transaction and share the per-account chat AI budget. A second snapshot verifies that the evidence remained current before returning the response. Similarity is advisory and has no role in confirmed coverage or guidance.

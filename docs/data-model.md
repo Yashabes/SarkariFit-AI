@@ -70,3 +70,8 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 - `document_summaries` stores a deduplicated summary job, document and comparison IDs, mode, language, model and chunk settings, nullable owner for shared official cache entries, and the requester for quota accounting.
 - Personalized jobs store the selected post, approved review, rule fingerprint, candidate profile revision, and assessment date. A successful result is stored as JSONB with coverage, findings and citations, optional changes, and optional Java eligibility.
 - State, phase, attempts, progress, availability, and claim token and lease support safe retries and recovery. Partial indexes cover ready jobs and expired leases, and the requester index covers quota checks.
+
+
+### v0.11.0 exam comparison
+
+No migration was required. Comparisons read published posts, eligibility catalog fields, and the current approved `extraction_runs.reviewed_facts`. Normalized topics, preparation guidance, and optional semantic candidates are computed per request. Optional requests use the existing V9 `chat_rates` account counter.

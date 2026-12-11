@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.10.0)
+# API Reference — SarkariFit AI (v0.11.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -255,3 +255,24 @@ Private PDF requests require `allowPrivateDocumentProcessing: true`, including c
 Results include page coverage and unreadable page numbers, exact cited quotes, and `evidenceStatus`. Each citation identifies its document, title, one-based page, section, and official URL if present. `NO_RELEVANT_EVIDENCE` means the job found no validated findings for the requested focus. The amendment result can report `CHANGED`, `UNCHANGED`, `EARLIER_ONLY`, `CURRENT_ONLY`, or `UNCLEAR`. One-sided evidence describes what was observed in the cited excerpts. It does not imply an official addition or removal.
 
 Inaccessible documents or jobs return 404. Pending PDF ingestion and stale personal assessments return 409. Invalid scope, comparison inputs, or consent return 422. The queue allows up to three active jobs and twenty new jobs per account in rolling 24 hours, with 429 at the limit. A new job requiring a disabled provider returns 503. Existing cache entries remain readable while their source is accessible.
+
+
+## Exam comparison and preparation
+
+| Method and route | Behavior |
+|---|---|
+| `POST /api/v1/jobs/compare` | Compares qualifications, age, fees, pay, application dates, selection stages, and syllabus in request order. Requires two to five published posts. |
+| `POST /api/v1/syllabus/compare` | Returns common and unique topics within approved excerpts for two to five published posts. Optional `includeSuggestions: true` requests advisory embedding matches. |
+| `POST /api/v1/syllabus/preparation` | Returns a cited study sequence for one to five published posts. It starts with shared topics where available, then includes post-specific practice and official-source checks. |
+
+Example body for the syllabus comparison:
+
+```json
+{"postIds":["<uuid-1>","<uuid-2>"],"language":"HI","includeSuggestions":false}
+```
+
+Use `EN` or `HI` for localized display labels and guidance. Official terms and quotations keep their original wording. Facts include a typed `value` and a `citation` with the official URL and any available PDF, review, page, and quote. Unknown fields are `null`. `APPROVED_DOCUMENT` facts come from the latest approved official evidence. `PUBLISHED_CATALOG` facts come from administrator-verified catalog fields on posts without an official PDF. `EVIDENCE_UNAVAILABLE` indicates the current PDF-backed evidence is unavailable.
+
+Syllabus status is `REVIEWED_EXCERPT`, `PARTIAL_EXCERPT`, `UNRESOLVED`, or `UNKNOWN`. `commonTopics` lists keys observed on at least two posts. `uniqueTopics` lists keys observed on one selected post. These labels describe the approved excerpts. Each occurrence retains its official term and citation. Possible matches refer to the returned topic keys and carry a cosine score. They remain advisory and have no effect on confirmed overlap or preparation. `suggestionStatus` is `NOT_REQUESTED`, `NO_CANDIDATES`, `UNAVAILABLE`, `COMPLETE`, or `LIMITED`.
+
+All routes require authentication, use `Cache-Control: no-store`, and apply cookie CSRF protection. Invalid request shapes return 400, repeated post IDs return 422, and an unpublished or missing post returns 404. An evidence change during optional matching can return 409. Embedding requests share the chat AI rate limit and can return 429. The deterministic comparison and preparation paths work without provider access.

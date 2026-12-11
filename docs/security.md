@@ -69,3 +69,10 @@
 - Private PDFs and personalized results use caller ownership checks. Administrators access official PDFs through a dedicated role-protected route. Candidate access to official summaries checks current publication and review state. A comparison validates access to both PDFs.
 - Private summaries require explicit consent. Recognizable identifiers are redacted before external provider calls. Personalized prompts contain only approved post excerpts, and the Java eligibility result is attached within the backend without sending candidate profile data to the provider.
 - PDF text and intermediate findings enter the provider as untrusted data. Tools are disabled. The service validates exact quotes and numeric support and constructs citation links from stored metadata. The worker logs only sanitized error codes and failure types. Existing cookie CSRF rules apply to writes.
+
+
+## Implemented in v0.11.0
+
+- Exam and syllabus routes require authentication and use the existing CSRF protection for cookie-authenticated POST requests. They restrict reads to published posts and current approved evidence. Missing and draft IDs share the same response.
+- Deterministic comparison and guidance use only published source records. They read neither candidate profiles nor private PDFs. The optional embedding adapter receives screened official topic labels and shares the authenticated account's persistent AI rate budget.
+- The service rechecks source versions after optional matching. Provider failures return deterministic results with suggestions marked unavailable. Responses use no-store caching.

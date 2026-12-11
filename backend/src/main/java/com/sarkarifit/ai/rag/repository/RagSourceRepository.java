@@ -3,8 +3,11 @@ package com.sarkarifit.ai.rag.repository;
 import com.sarkarifit.common.exception.ResourceNotFoundException;
 import java.sql.Types;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -46,6 +49,13 @@ public class RagSourceRepository {
         if (!publishedPost(post, false)) {
             throw unavailable();
         }
+        return Optional.ofNullable(findOfficialSources(List.of(post)).get(post));
+    }
+
+    public Map<UUID, Source> findOfficialSources(List<UUID> posts) {
+        if (posts.isEmpty()) {
+            return Map.of();
+        }
         return jdbc.sql("""
                 SELECT d.id, x.id AS review_id, p.id AS post_id, r.title AS document_title,
                        d.official_url, p.title AS post_title, x.reviewed_facts::text
@@ -60,12 +70,13 @@ public class RagSourceRepository {
                     WHERE document_id = d.id ORDER BY created_at DESC, id DESC LIMIT 1
                 ) x
                 JOIN ingestion_jobs j ON j.document_id = d.id AND j.state = 'SUCCEEDED'
-                WHERE p.id = :post AND r.published_at IS NOT NULL AND x.state = 'APPROVED'
+                WHERE p.id IN (:posts) AND r.published_at IS NOT NULL AND x.state = 'APPROVED'
                   AND x.reviewed_at <= r.published_at
-                """).param("post", post).query((row, index) -> new Source(row.getObject("id", UUID.class),
+                """).param("posts", posts).query((row, index) -> new Source(row.getObject("id", UUID.class),
                 row.getObject("review_id", UUID.class), row.getObject("post_id", UUID.class),
                 row.getString("document_title"), row.getString("official_url"),
-                new Review(row.getString("post_title"), row.getString("reviewed_facts")))).optional();
+                new Review(row.getString("post_title"), row.getString("reviewed_facts")))).list().stream()
+                .collect(Collectors.toMap(Source::postId, Function.identity()));
     }
 
     public List<Passage> privatePages(UUID owner, UUID document) {

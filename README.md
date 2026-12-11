@@ -6,6 +6,8 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.11.0** adds cited exam comparisons, English and Hindi syllabus analysis, and preparation guidance for published posts.
+
 - **v0.10.0** adds hierarchical English and Hindi summaries for private and official PDFs, with page citations, published-post personalization, and selected-document amendment comparison.
 
 - **v0.9.0** adds English and Hindi citation chat for published recruitment posts and private PDFs, backed by PostgreSQL vector retrieval.
@@ -165,6 +167,12 @@ Use `POST /api/v1/chat/sessions` with a published `postId` or a private `documen
 Flyway applies V10 at startup. Set `APP_SUMMARIES_ENABLED=true` and `OPENAI_API_KEY` in the Compose `.env` or export them before running the backend directly. Summary generation uses its own switch and defaults to `gpt-4o-mini`. Existing cached results can be read with the provider disabled.
 
 Upload a private PDF and wait until text extraction finishes. Then send `POST /api/v1/documents/{id}/summaries` with `{"mode":"SECTION_WISE","language":"EN","allowPrivateDocumentProcessing":true}` and poll the returned Location. The job covers every readable page and reports pages requiring OCR. Private text is sent to the configured provider after recognizable identifiers are redacted. Published official PDFs can be summarized through the same route. Administrators have an official-only route for draft PDFs. See the [summary modes and request examples](docs/api.md#document-summaries).
+
+## Exam comparison and preparation
+
+Compare two to five posts using `POST /api/v1/jobs/compare` for qualifications, age, fees, pay, dates, selection stages, and syllabus. Use `POST /api/v1/syllabus/compare` for common topics and topics observed for one post, and `POST /api/v1/syllabus/preparation` for a study plan for one to five posts. Set `language` to `EN` or `HI`. Display labels and guidance are localized, and official terms remain in the source language.
+
+Exact topic comparison and preparation work with the AI provider disabled. Set `includeSuggestions: true` on syllabus comparisons to request optional possible matches when the RAG provider is configured. See the [exam planning API](docs/api.md#exam-comparison-and-preparation).
 
 ## Timezone Configuration
 

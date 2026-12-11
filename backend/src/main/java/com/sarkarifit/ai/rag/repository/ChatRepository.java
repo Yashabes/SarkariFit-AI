@@ -75,17 +75,6 @@ public class ChatRepository {
                 .param("version", version, Types.VARCHAR).param("question", question).param("answer", write(answer)).update();
     }
 
-    public boolean acquire(UUID owner, int limit) {
-        return jdbc.sql("""
-                INSERT INTO chat_rates (owner_id, minute_bucket, requests)
-                VALUES (:owner, floor(extract(epoch FROM CURRENT_TIMESTAMP) / 60)::bigint, 1)
-                ON CONFLICT (owner_id) DO UPDATE SET minute_bucket = EXCLUDED.minute_bucket,
-                    requests = CASE WHEN chat_rates.minute_bucket = EXCLUDED.minute_bucket
-                                    THEN chat_rates.requests + 1 ELSE 1 END
-                WHERE chat_rates.minute_bucket <> EXCLUDED.minute_bucket OR chat_rates.requests < :limit
-                """).param("owner", owner).param("limit", limit).update() == 1;
-    }
-
     private Session session(ResultSet row, int index) throws SQLException {
         return new Session(row.getObject("id", UUID.class), row.getObject("document_id", UUID.class),
                 row.getObject("post_id", UUID.class), row.getObject("created_at", OffsetDateTime.class).toInstant(),
