@@ -75,3 +75,17 @@ Schema governance is owned by **Flyway** (`backend/src/main/resources/db/migrati
 ### v0.11.0 exam comparison
 
 No migration was required. Comparisons read published posts, eligibility catalog fields, and the current approved `extraction_runs.reviewed_facts`. Normalized topics, preparation guidance, and optional semantic candidates are computed per request. Optional requests use the existing V9 `chat_rates` account counter.
+
+
+### `V11__init_recruitment_discovery.sql`
+
+- `discovery_sources` stores the seeded RRB Chandigarh source, next poll, claim token and lease, listing validators, and success/failure status.
+- `discovery_runs` stores attempted polls, timestamps, terminal state, candidate counts, and sanitized errors.
+- `discovery_notices` holds the source identifier, canonical URL, kind, per-source unique SHA-256, and temporarily staged PDF bytes. It also stores text-processing state and coverage, reviewer, and draft/document/extraction associations. Import and dismissal clear the bytes and preserve deduplication metadata.
+
+
+### `V12__add_ssc_and_manual_up_police_sources.sql`
+
+Seeds SSC and the manual-only UP Police source. `downloaded_count` distinguishes validated downloads from new inbox records when a PDF is already known. `submitted_by` retains the administrator associated with a manual submission.
+
+Flyway V13 extends v0.12.0 discovery records with remarks, two additional notice kinds, an optional summary reference and scheduling metadata. The RRB_REGIONAL source is manual-only. Chandigarh and regional boards share checksum checks under a database row lock.

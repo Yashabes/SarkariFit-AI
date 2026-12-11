@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.11.0 adds exam and syllabus comparison and preparation guidance. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `24fc773` is the tagged v0.10.0 baseline.
+V0.12.0 adds scheduled official-source discovery and administrator intake. The live follow-up added SSC and manual UP Police staging. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `bb3b1df` is the tagged v0.11.0 baseline.
 
 ## Implementation notes
 
@@ -39,7 +39,17 @@ V0.11.0 adds exam and syllabus comparison and preparation guidance. The source o
 - Optional suggestions use the existing RAG embedding adapter and share the account budget in `chat_rates`. Requests send only bounded, screened official topic labels. Provider failures degrade to the deterministic response. Suggestions have no effect on topic overlap or preparation. Evidence is rechecked if suggestions are requested.
 - V0.11.0 adds no schema migration. Keep the existing review and publication boundaries when adding new sources.
 
+- V11 adds source leases and validators, persistent run logs, and a bounded notice inbox. The RRB Chandigarh adapter uses an approved-host transport with validated DNS, TLS, robots rules, path restrictions, and bounded requests. Discovery is opt-in. Network polling and staged PDF work use separate scheduler threads.
+- The inbox records the official identifier, URL, checksum, and text coverage. Byte-identical notices deduplicate per source. Same-URL revisions and additional files for an existing identifier are amendment candidates. Import creates a new unpublished recruitment through the existing catalog and document services. A worker queues structured extraction after readable PDF processing when the provider is enabled.
+- Keep discovery intake independent of published evidence. Amendments cannot be imported through the draft-only action. Future amendment activation should consume the staged evidence through an explicit, transactional administrator review.
+
+- V12 seeds SSC and manual UP Police source entries and stores validated download counts and the manual submitter. SSC uses an exact, bounded public JSON request and a single-file official attachment path. It uses the existing scheduler and guard checks, so no browser runtime or cloud-specific setup is required. SSC does not treat the listing ID or creation timestamp as the official notice number or issue date.
+- The UP Police manual endpoint accepts a PDF an administrator obtained through normal access and its official notice URL. The backend never fetches that URL. It checks the PDF and stages it through the same text extraction and review workflow. Do not add UP Police polling without written permission or an authorised feed.
+- The regional RRB TLS diagnostic detected a Trellix re-signing issuer and a leaf for `*.indianrailways.gov.in`. The requested hostname `www.rrbcdg.gov.in` fails SAN matching. Importing an inspection root alone cannot resolve the mismatch. The national portal returned an access rejection for its robots file. The existing RRB scheduler records failures and backs off independently of SSC.
+
 ## Known limits
+
+RRB Chandigarh's static adapter is verified with labeled fixtures. Windows and local Docker live connectivity is blocked by the certificate chain and hostname mismatch. SSC has been verified in local Docker. UP Police automation remains prohibited, and the administrator upload path has synthetic integration coverage. Discovery processes a bounded window of PDF links per run and keeps up to 32 MiB of pending PDF payloads per source. Full listing rechecks occur at least daily when runs succeed. Staged PDF bytes are removed on import or dismissal, while the inbox retains metadata and deduplication history.
 
 Syllabus comparison reads the approved excerpt for each selected post. It does not expand external annexures, translate source terms, or infer topic equivalence. Up to 24 cited topics per post enter comparison. Optional matching considers up to 60 labels and returns up to ten suggestions. A topic shown for one post can appear elsewhere in the full notices.
 
@@ -55,4 +65,12 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.12.0 introduces scheduled official-source discovery, adapters, deduplication, retries, and discovery logs. It requires fixture tests and live-source verification where available. Begin only when explicitly requested.
+V0.13.0 introduces verified amendment linkage and activation, document and rule versioning, stale embedding exclusion, and affected candidate re-evaluation. Begin only when explicitly requested.
+
+### Administrator-assisted intake follow-up
+
+The v0.12.0 follow-up adds Flyway V13, regional RRB upload, optional remarks and notice numbers, four notice kinds, staging retry and automatic quick summary after reviewed import. Review and publication use existing APIs. See the manual upload walkthrough in docs/api.md. RRB region is determined by the URL. Manual and automatically discovered RRB evidence share checksum checks. The deployed SSC evidence above predates this follow-up.
+
+The user deferred manual acceptance and local deployment. The next manual check requires an administrator-supplied original RRB PDF and UPPRPB PDF, their official direct URLs, and local deployment authorization. Verify both uploads, checksums, provider-backed output and restart persistence. Scanned pages require review because the installed pipeline detects OCR requirements without an OCR engine. Amendment activation and user alerts remain future work.
+
+Final automated verification: Maven clean package passed 93 tests with 0 failures, 0 errors and 0 skipped. Testcontainers applied Flyway V13. The separate backend Docker image build and Compose configuration validation passed. Actual board PDFs, live provider output for those files, and a persistent Compose restart are deferred to manual acceptance.

@@ -76,3 +76,17 @@
 - Exam and syllabus routes require authentication and use the existing CSRF protection for cookie-authenticated POST requests. They restrict reads to published posts and current approved evidence. Missing and draft IDs share the same response.
 - Deterministic comparison and guidance use only published source records. They read neither candidate profiles nor private PDFs. The optional embedding adapter receives screened official topic labels and shares the authenticated account's persistent AI rate budget.
 - The service rechecks source versions after optional matching. Provider failures return deterministic results with suggestions marked unavailable. Responses use no-store caching.
+
+
+## Implemented in v0.12.0
+
+- Discovery polling uses fixed official hosts and paths. The HTTPS client validates all addresses returned to its DNS resolver and uses that resolver for the actual connection. Redirect destinations are validated before any request, and TLS certificate and hostname checks remain enabled.
+- The poller sends no credentials or cookies, checks robots rules, spaces requests, and enforces timeouts and byte caps. Known access denials and challenges become sanitized run failures. The SSC and UP Police entries have no live adapter.
+- Staged bytes are held in PostgreSQL behind the administrator workflow. API reads return metadata and coverage only. The draft import and dismissal routes require ADMIN with existing CSRF protection. Discovery never publishes a recruitment or changes active official evidence.
+
+
+### Live-source follow-up
+
+SSC accepts only its fixed public listing query and attachment path. Existing host, TLS, address, redirect, and robots checks remain in force. The UP Police submission route is ADMIN-only and validates provenance as data. It performs no outbound request. The certificate returned for RRB Chandigarh does not cover the requested host, and the application does not add an inspection CA or bypass certificate verification.
+
+Manual uploads validate exact board hostnames, HTTPS, normalized paths, PDF signature and size. The worker recomputes the stored SHA-256 before decoding. The supplied URL is retained as administrator-attested provenance. The server cannot authenticate that the selected local file came from that URL. Administrator approval remains necessary.

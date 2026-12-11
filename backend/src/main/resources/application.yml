@@ -105,8 +105,15 @@ app:
     model: ${APP_SUMMARIES_MODEL:gpt-4o-mini}
     chunk-tokens: ${APP_SUMMARIES_CHUNK_TOKENS:1200}
     poll-delay: ${APP_SUMMARIES_POLL_DELAY:3000}
+  discovery:
+    enabled: ${APP_DISCOVERY_ENABLED:false}
+    interval-minutes: ${APP_DISCOVERY_INTERVAL_MINUTES:180}
+    max-pdfs-per-run: ${APP_DISCOVERY_MAX_PDFS_PER_RUN:5}
+    max-pdf-bytes: ${APP_DISCOVERY_MAX_PDF_BYTES:5242880}
+    poll-delay: ${APP_DISCOVERY_POLL_DELAY:30000}
+    worker-delay: ${APP_DISCOVERY_WORKER_DELAY:5000}
   service-name: sarkarifit-backend
-  version: 0.11.0
+  version: 0.12.0
   disclaimer: "SarkariFit AI is an independent advisory platform and is not affiliated with any government body. Always verify details on official recruitment portals."
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   mail:

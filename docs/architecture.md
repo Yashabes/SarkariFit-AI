@@ -103,3 +103,17 @@ Scenario requests use a read-only database snapshot and a temporary candidate pr
 - The exam module reads selected published posts and approved official evidence in two bounded batch queries within a read-only repeatable-read snapshot. It reuses the RAG official-evidence query for the latest approved PDF. Manual catalog records have notice-level citations, and PDF-backed posts with stale evidence expose unknown fields.
 - Syllabus analysis normalizes literal topic labels and keeps the official wording and citations for each occurrence. Parsing respects bracketed qualifiers and screens exclusions and unresolved references. Planning uses exact matches, verified selection stages, and localized templates. No candidate data or AI provider is required for these operations.
 - Opt-in semantic proposals use the existing embedding adapter outside the read transaction and share the per-account chat AI budget. A second snapshot verifies that the evidence remained current before returning the response. Similarity is advisory and has no role in confirmed coverage or guidance.
+
+
+### v0.12.0
+
+- The discovery module separates static HTML extraction, the guarded HTTP transport, polling, staging, and administrator intake. The RRB Chandigarh adapter classifies notices and amendment candidates and extracts a CEN and available date. Its parser has no network access.
+- PostgreSQL leases coordinate polls across instances and fence stale workers. Source state stores listing validators, next schedule, and last success and failure. The HTTP layer enforces a per-host request gap, robots rules, explicit redirect checks, and finite response and file caps. Retry backoff and `Retry-After` govern the next poll.
+- A source checksum deduplicates identical PDFs. New bytes at a known URL or under a previously seen notice identifier are flagged for amendment review. A separate worker validates staged PDFs with the existing PDFBox text extractor. Approved intake uses the existing catalog and document pipeline and creates a draft awaiting manual publication review.
+
+
+### v0.12.0 live-source follow-up
+
+SSC uses the unauthenticated JSON endpoint reached by its official notice board. The adapter admits one exact listing query and a single-file official PDF path. It never follows listing redirects supplied as record data. The existing worker handles validated PDFs without a browser, and per-source leases and backoff isolate timeouts and TLS failures. Manual UP Police submissions share the bounded inbox and text worker without making outbound requests to that site.
+
+Manual uploads use the discovery inbox and its existing text and draft import workers. After manual notice import, structured extraction and an English quick summary use independent persistent scheduling and existing provider queues. Amendment candidates remain separate from active recruitment evidence.

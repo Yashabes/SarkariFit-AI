@@ -5,6 +5,22 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-11
+
+### Added
+
+- Extended administrator PDF intake to regional RRBs and UPPRPB with remarks, corrigenda and cancellations, checksum verification, staged processing retries, and summary scheduling after draft import.
+
+- Opt-in RRB Chandigarh discovery with an official source adapter, PostgreSQL poll leases, HTTP validators, throttling and backoff, and administrator run logs.
+- Bounded PDF staging with checksum deduplication, identifier and URL change detection, text extraction, and an administrator review inbox.
+- Draft-only import of new notices into the existing document and structured extraction pipeline. Possible amendments remain queued for administrator review.
+
+### Live monitoring follow-up
+
+- Integrated the public SSC notice-board JSON and official PDF attachments into the automatic scheduler.
+- Added administrator-assisted UP Police PDF staging with official URL validation and checksum deduplication.
+- Tracked validated downloads separately from new inbox entries. Kept TLS verification and source access checks in place.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added

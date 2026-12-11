@@ -6,6 +6,8 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.12.0** adds opt-in scheduled recruitment discovery, an administrator review inbox, and draft import into the existing PDF and extraction workflow.
+
 - **v0.11.0** adds cited exam comparisons, English and Hindi syllabus analysis, and preparation guidance for published posts.
 
 - **v0.10.0** adds hierarchical English and Hindi summaries for private and official PDFs, with page citations, published-post personalization, and selected-document amendment comparison.
@@ -174,6 +176,14 @@ Compare two to five posts using `POST /api/v1/jobs/compare` for qualifications, 
 
 Exact topic comparison and preparation work with the AI provider disabled. Set `includeSuggestions: true` on syllabus comparisons to request optional possible matches when the RAG provider is configured. See the [exam planning API](docs/api.md#exam-comparison-and-preparation).
 
+## Official recruitment discovery
+
+Flyway applies V11 and V12 on startup. Set `APP_DISCOVERY_ENABLED=true` to schedule SSC and RRB Chandigarh. The default interval is 180 minutes. `APP_DISCOVERY_ENABLED` defaults to false when the environment setting is absent. Inspect source availability at `GET /api/v1/admin/discovery/sources` and recent runs at `GET /api/v1/admin/discovery-runs`.
+
+Administrators review staged PDF metadata and text coverage at `GET /api/v1/admin/discovery/notices`. Import a reviewed new notice into an existing organization to create a draft and queue the document pipeline. Enable the existing structured-extraction provider to continue automatically from readable text to extraction review. Amendment candidates remain in the inbox for review. See the [discovery API](docs/api.md#official-recruitment-discovery).
+
+SSC reads the same public JSON endpoint as its notice board and downloads official attachments directly. RRB Chandigarh remains blocked on the current network because the returned certificate is untrusted and covers a different hostname. UP Police prohibits automated access. Administrators can submit a manually obtained UP Police notice PDF and its official URL to the review inbox. [RRB Chandigarh](https://www.rrbcdg.gov.in/) · [SSC notice board](https://ssc.gov.in/home/notice-board) · [UP Police terms](https://uppbpb.gov.in/Home/Terms_Conditions)
+
 ## Timezone Configuration
 
 All backend components run with **UTC** as the JVM and JDBC timezone so PostgreSQL connections never inherit host-OS legacy timezone identifiers (such as `Asia/Calcutta` on Windows) that PostgreSQL may reject:
@@ -182,3 +192,5 @@ All backend components run with **UTC** as the JVM and JDBC timezone so PostgreS
 - **Local application startup (`SarkariFitApplication` & `backend/pom.xml`):** `SarkariFitApplication.main` sets `TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC))` before `SpringApplication.run(...)` initializes database pools, and `spring-boot-maven-plugin` configures `<jvmArguments>-Duser.timezone=UTC</jvmArguments>`.
 - **Hibernate & Jackson (`application.yml`):** `spring.jpa.properties.hibernate.jdbc.time_zone: UTC` and `spring.jackson.time-zone: UTC` standardize persistence and JSON timestamps to UTC.
 - **Docker runtime (`backend/Dockerfile` & `compose.yml`):** Sets `TZ=UTC` and passes `-Duser.timezone=UTC` in the container JVM entrypoint.
+
+Administrators can submit official RRB and UPPRPB PDFs to the same review inbox. Flyway V13 extends the v0.12.0 schema. The workflow supports corrections, cancellations, duplicate detection, failed staging retries and automatic summary requests after reviewed draft import. [PowerShell upload and review instructions](docs/api.md#administrator-assisted-rrb-and-upprpb-intake)

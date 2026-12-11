@@ -123,9 +123,9 @@ public class ExtractionRepository {
                 .param("id", documentId).query(Long.class).single();
     }
 
-    public UUID latestRun(UUID documentId) {
+    public Optional<UUID> latestRun(UUID documentId) {
         return jdbc.sql("SELECT id FROM extraction_runs WHERE document_id = :id ORDER BY created_at DESC, id DESC LIMIT 1")
-                .param("id", documentId).query(UUID.class).single();
+                .param("id", documentId).query(UUID.class).optional();
     }
 
     public boolean review(UUID id, UUID reviewer, String reason, NoticeFacts facts, Snapshot snapshot) {

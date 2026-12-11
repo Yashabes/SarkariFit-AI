@@ -17,6 +17,9 @@ app:
     poll-delay: 600000
   summaries:
     poll-delay: 600000
+  discovery:
+    poll-delay: 600000
+    worker-delay: 600000
   security:
     cookie:
       secure: false

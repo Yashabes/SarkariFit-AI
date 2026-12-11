@@ -66,6 +66,12 @@
 - Added deterministic syllabus normalization, per-post evidence status, common and unique topics within the excerpts, and optional advisory embedding matches.
 - Reused V4, V6, and V9 data. No database migration or new deployment configuration was required.
 
+### v0.12.0 — Scheduled Official Recruitment Discovery
+
+- Added V11, the RRB Chandigarh static HTML adapter, per-source schedules and leases, failure and success history, conditional listing requests, and backoff.
+- Added bounded official PDF staging, checksum deduplication, potential amendment detection, text extraction, and an administrator inbox.
+- Added draft-only import and automatic scheduling of the existing structured-extraction flow when the provider is available. UP Police and SSC have documented live limitations.
+
 ## Assumptions & Notes
 
 - Root specification file in repository is `SarkariFit_AI_MASTER_SPEC.md`.
@@ -183,13 +189,50 @@ The full suite applied V1–V10 to PostgreSQL 16 with pgvector. Six summary inte
 
 The full suite applied V1–V10 on PostgreSQL 16 with pgvector. The five new integration tests covered approved evidence and unknown facts, exact topic overlap, English and Hindi responses, authenticated and CSRF-protected routes, draft and superseded evidence, and advisory matching with provider failure. The targeted run found an age fixture missing its required cutoff date. The corrected full rerun passed.
 
+## Test & Verification Results (v0.12.0)
+
+| Check | Command | Outcome |
+|---|---|---|
+| Full suite and JAR | From `backend/`, `.\mvnw.cmd -B clean package` | 89 passed, 0 failed, 0 errors, 0 skipped. Built `sarkarifit-backend-0.12.0.jar`. |
+| Compose configuration | `docker compose config --quiet` with ephemeral values and discovery disabled | Passed |
+| Backend image | `docker compose build backend` | Passed |
+| Docker migration | Initialized an isolated database at Flyway target V10, seeded an account and organization, then started the final image with the default Flyway target | V11 applied, readiness was UP, existing data remained accessible, and disabled discovery stayed idle. |
+| Live RRB Chandigarh probe | One isolated scheduled poll from the final Docker image, with a one-PDF budget and default TLS checking | Failed with `TLS_VERIFICATION_FAILED`. Found and staged counts were zero. A direct Windows HTTPS probe also reported an untrusted certificate chain. |
+
+SSC returned a JavaScript application shell with no static notice PDF links, and no documented feed was verified. UP Police prohibits automated access in its published terms. Neither is scheduled. [RRB Chandigarh](https://www.rrbcdg.gov.in/) · [SSC notice board](https://ssc.gov.in/home/notice-board) · [UP Police terms](https://uppbpb.gov.in/Home/Terms_Conditions)
+
+The PostgreSQL suite applied V1–V11. Ten new tests cover the labeled RRB listing, URL and address restrictions, robots rules, redirects and download limits, deduplication, source backoff, lease recovery, admin review, and draft import through the existing ingestion and extraction queues. A targeted run exposed a first-extraction lookup that assumed a prior run, which was corrected before the full passing rerun.
+
+## Live Monitoring Follow-up (v0.12.0)
+
+| Check | Observed result on 2026-12-11 |
+|---|---|
+| Full Maven suite | `cd backend`, then `.\mvnw.cmd -B clean package` passed 92 tests, with zero failures, errors, or skips. |
+| Docker Compose | `docker compose config --quiet` and `docker compose up -d --build --no-deps backend` passed. The existing local database advanced from V3 to V12. PostgreSQL and its volume stayed in place. |
+| SSC scheduled poll | The public JSON listed one eligible corrigendum. The scheduler downloaded one official PDF (645,541 bytes) and staged one item. PDFBox found one readable page. PostgreSQL confirmed the staged bytes match the stored SHA-256. |
+| SSC restart and deduplication | With the backend stopped, one poll was made due in PostgreSQL. The restarted service fetched the same listing and PDF, staged zero additional items, and retained the original row. Readiness was UP. The configured interval and next successful poll were both 180 minutes. |
+| RRB Chandigarh scheduled retries | Two live attempts returned `TLS_VERIFICATION_FAILED` with zero candidates or downloads. The retry delays observed were five and ten minutes. SSC succeeded independently. |
+| UP Police | Middleware has no polling adapter. The new authenticated submission workflow passed synthetic PDF, provenance, deduplication, and authorization tests. No real UP Police PDF was automatically fetched or stored. |
+
+Docker and Windows both rejected Chandigarh's TLS chain. OpenSSL inside Docker showed a Trellix re-signing issuer and a certificate for `*.indianrailways.gov.in` and `indianrailways.gov.in`, with no Chandigarh hostname in the SAN. Hostname verification independently reported a mismatch. The national RRB portal returned an access rejection for robots policy. The regional alternatives tested did not provide a working, verified listing and PDF path. Chandigarh needs a valid certificate for its requested hostname over an authorised connection. [RRB Chandigarh](https://www.rrbcdg.gov.in/) · [National RRB portal](https://rrb.indianrailways.gov.in/)
+
+SSC's official site exposes the unauthenticated JSON used by its notice board. The live adapter uses a fixed, limited query and the official attachment origin, with no browser automation. The UP Police board explicitly prohibits automated monitoring. The state information department's press release gives recruitment context; it does not provide the board's original notice feed. UP Police would require written authorisation or a published authorised feed for automated ingestion. [SSC notice board](https://ssc.gov.in/home/notice-board) · [UP Police terms](https://uppbpb.gov.in/Home/Terms_Conditions) · [State information department press release](https://information.up.gov.in/admin/UploadDocument/CmPress/compressed_01062026011317PN-CM-Review%20Meeting-UP%20Police%20Recruitment%20%26%20Promotion%20Board%20-29%20May%2C%202026.pdf)
+
 ## Migration Instructions
 
 1. Ensure PostgreSQL 16 with `pgvector` is running (`docker compose up -d postgres mailpit`).
 2. Set `DB_PASSWORD` and `JWT_SECRET` (>=32 characters) in `.env`.
-3. Flyway applies pending migrations on startup, through V10. V0.11.0 uses the existing schema. Existing account data is preserved, and candidate defaults are initialized on first use.
+3. Flyway applies pending migrations on startup, through V12 for official recruitment discovery and its live-source follow-up. Existing account data is preserved, and candidate defaults are initialized on first use.
 
 ## Remaining Tasks / Roadmap
 
-- `v0.12.0` – `v0.18.0`: scheduled source discovery, amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.13.0` – `v0.18.0`: amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.
+
+## Administrator-assisted manual discovery (v0.12.0)
+
+RRB and UPPRPB use a shared administrator upload handler and existing staged inbox. V13 adds review remarks, notification kinds, a manual regional RRB source and automatic summary scheduling. Manual Chandigarh uploads and polling share the same evidence identity. The worker checks SHA-256 before parsing. Failed staged and imported document jobs can be retried through the inbox. See the manual intake walkthrough in docs/api.md.
+
+The local discovery setting was confirmed enabled with the default 180-minute interval. Compose configuration validation passed. The earlier live SSC result remains recorded above. This follow-up's real RRB and UPPRPB PDF acceptance and persistent Compose restart were deferred by the user.
+
+Final automated verification: Maven clean package passed 93 tests with 0 failures, 0 errors and 0 skipped. Testcontainers applied Flyway V13. The separate backend Docker image build and Compose configuration validation passed. Actual board PDFs, live provider output for those files, and a persistent Compose restart are deferred to manual acceptance.

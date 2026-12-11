@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.11.0)
+# API Reference — SarkariFit AI (v0.12.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -276,3 +276,49 @@ Use `EN` or `HI` for localized display labels and guidance. Official terms and q
 Syllabus status is `REVIEWED_EXCERPT`, `PARTIAL_EXCERPT`, `UNRESOLVED`, or `UNKNOWN`. `commonTopics` lists keys observed on at least two posts. `uniqueTopics` lists keys observed on one selected post. These labels describe the approved excerpts. Each occurrence retains its official term and citation. Possible matches refer to the returned topic keys and carry a cosine score. They remain advisory and have no effect on confirmed overlap or preparation. `suggestionStatus` is `NOT_REQUESTED`, `NO_CANDIDATES`, `UNAVAILABLE`, `COMPLETE`, or `LIMITED`.
 
 All routes require authentication, use `Cache-Control: no-store`, and apply cookie CSRF protection. Invalid request shapes return 400, repeated post IDs return 422, and an unpublished or missing post returns 404. An evidence change during optional matching can return 409. Embedding requests share the chat AI rate limit and can return 429. The deterministic comparison and preparation paths work without provider access.
+
+
+## Official recruitment discovery
+
+| Method and route | Behavior |
+|---|---|
+| `GET /api/v1/admin/discovery/sources` | Shows configured and unavailable sources, next scheduled poll, last success/failure, and failure code. |
+| `GET /api/v1/admin/discovery-runs` | Lists poll history with found, validated download, and newly staged counts. Supports `page` and `size`. |
+| `GET /api/v1/admin/discovery/notices` | Lists the review inbox. Supports `page` and `size`. |
+| `GET /api/v1/admin/discovery/notices/{id}` | Shows source, official identifier, PDF checksum, text coverage, workflow status, and linked draft/document/extraction IDs. |
+| `POST /api/v1/admin/discovery/notices/{id}/import` | Creates a draft and uploads the staged PDF into the existing official document pipeline. Repeating an already imported request returns the existing entry. |
+| `POST /api/v1/admin/discovery/notices/manual/{organization}` | Upload a manually obtained board PDF. See the [multipart fields and PowerShell example](#administrator-assisted-rrb-and-upprpb-intake). |
+| `POST /api/v1/admin/discovery/notices/{id}/retry` | Requeue failed staged PDF processing or failed ingestion of the imported document. |
+| `POST /api/v1/admin/discovery/notices/{id}/dismiss` | Dismisses an item awaiting review or with failed PDF processing. Releases staged PDF bytes and retains deduplication metadata. |
+
+Example import body with optional verified overrides:
+
+```json
+{"organizationId":"<uuid>","noticeNumber":"01/2026","title":"Verified title"}
+```
+
+The source number and title are defaults when available. SSC entries require an administrator to supply the verified official notice number on import. Import requires a new `NOTICE` in `NEEDS_REVIEW`. Items detected as `AMENDMENT` remain available for review and return 409 from draft import. Existing catalog uniqueness checks apply. All routes require ADMIN and use no-store responses. Cookie-authenticated writes require CSRF.
+
+Run states are `RUNNING`, `SUCCEEDED`, `UNCHANGED`, and `FAILED`. Inbox states include `QUEUED`, `PROCESSING`, `NEEDS_REVIEW`, `FAILED`, `IMPORTED`, and `DISMISSED`. Imported items also track structured extraction waiting, queueing, or manual review. Consult the linked extraction record for its review or processing outcome. Discovery creates no published records.
+
+### Administrator-assisted RRB and UPPRPB intake
+
+Send multipart form data to `POST /api/v1/admin/discovery/notices/manual/{organization}`. Select `rrb` or `up-police`. Required parts are `file` (application/pdf), `title`, `officialUrl` (direct HTTPS PDF) and `kind` (`NOTICE`, `AMENDMENT`, `CORRIGENDUM` or `CANCELLATION`). Optional fields are `noticeNumber`, `noticeDate` (YYYY-MM-DD) and single-line `remarks` (1,000 characters maximum). Identical content returns the existing notice ID. RRB mirrors share checksum detection. The default size limit is 5 MiB.
+
+1. Open the board's notices page in a browser, open the detailed recruitment PDF, copy its final official PDF URL, and save the original file. For RRB use Chandigarh or a supported regional board. For UPPRPB use the board's notice page and a PDF under `/FilesUploaded/Notice/`. If the browser reports a certificate error, use an authorized connection or an official regional mirror that validates. [RRB Chandigarh](https://www.rrbcdg.gov.in/) ? [UPPRPB](https://uppbpb.gov.in/Home/Notice)
+2. In PowerShell, supply your administrator bearer token locally as `$token`. Supply the exact copied URL, PDF path and published title. Use `up-police` in place of `rrb` for UPPRPB.
+
+```powershell
+$base = 'http://localhost:8080/api/v1/admin'
+$pdf = Read-Host 'Local PDF path'
+$url = Read-Host 'Official PDF URL'
+$title = Read-Host 'Official notification title'
+$notice = curl.exe --fail-with-body -sS -H "Authorization: Bearer $token" -F "file=@$pdf;type=application/pdf" --form-string "officialUrl=$url" --form-string "title=$title" -F 'kind=NOTICE' "$base/discovery/notices/manual/rrb" | ConvertFrom-Json
+$headers = @{ Authorization = "Bearer $token" }
+Invoke-RestMethod "$base/discovery/notices/$($notice.id)" -Headers $headers
+(Get-FileHash -Algorithm SHA256 -LiteralPath $pdf).Hash -eq $notice.sha256
+```
+
+3. At `NEEDS_REVIEW`, verify provenance and text coverage. For a new recruitment, POST to `/discovery/notices/{id}/import` under the same admin base with JSON containing `organizationId` and, when absent, the verified `noticeNumber`. Alternatively dismiss the item. The document worker ingests imported files. Structured extraction and an English quick summary queue independently once eligible. Configure the corresponding providers to generate results. Follow `documentId`, `extractionRunId` and `summaryId` in the notice response. For a failed staged PDF, `POST /discovery/notices/{id}/retry` requeues the original bytes. The same endpoint retries a failed ingestion job after import.
+4. Read the extracted facts at `GET /extractions/{extractionRunId}` and the summary at `GET /documents/{documentId}/summaries/{summaryId}`. Correct and approve or reject using the review API above. Publishing remains an explicit catalog decision. Corrigenda, cancellations and other amendments stay in the inbox for verification. Detection uses source URL or supplied identifier when content changes.
+5. For restart verification, save the notice, document and summary IDs, restart the backend with `docker compose restart backend`, wait for readiness and repeat the GETs. Compare the SHA-256 and page data. Retain both named volumes.

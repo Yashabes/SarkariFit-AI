@@ -105,7 +105,7 @@ public class ExtractionService {
         Snapshot snapshot = null;
         if (input.decision() == ExtractionReview.Decision.APPROVE) {
             requireLatestDocument(run.documentId(), run.recruitmentId());
-            if (!runId.equals(runs.latestRun(run.documentId()))) {
+            if (runs.latestRun(run.documentId()).filter(runId::equals).isEmpty()) {
                 throw new ConflictException("Only the latest extraction run can be approved.");
             }
             snapshot = catalog.snapshot(run.recruitmentId());
