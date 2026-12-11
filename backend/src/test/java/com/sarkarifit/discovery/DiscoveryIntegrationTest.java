@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,9 +76,14 @@ class DiscoveryIntegrationTest extends AbstractPostgresIntegrationTest {
     @Autowired private DiscoveryWorker discovery;
     @Autowired private DocumentWorker documents;
     @Autowired private DiscoveryRuns runs;
+    @Autowired private com.sarkarifit.ai.service.ExtractionWorker extraction;
+    @Autowired private com.sarkarifit.amendment.AmendmentEvaluationWorker evaluations;
+    @Autowired private com.sarkarifit.eligibility.service.EligibilityService eligibility;
     @Autowired private RrbChandigarhAdapter adapter;
     @MockitoBean private DiscoveryHttp http;
     @MockitoBean private ExtractionProvider provider;
+    @MockitoBean private com.sarkarifit.ai.rag.provider.RagProvider rag;
+    @Autowired private com.sarkarifit.ai.rag.service.AmendmentIndexWorker indexes;
 
     @MockitoBean private com.sarkarifit.ai.summary.provider.SummaryProvider summaryProvider;
 
@@ -99,6 +106,9 @@ class DiscoveryIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @AfterEach
     void reset() {
+        jdbc.sql("DELETE FROM amendment_evaluations WHERE amendment_id IN (SELECT notice_id FROM recruitment_amendments WHERE link_reason='Verified fixture link')").update();
+        jdbc.sql("DELETE FROM amendment_indexes WHERE amendment_id IN (SELECT notice_id FROM recruitment_amendments WHERE link_reason='Verified fixture link')").update();
+        jdbc.sql("DELETE FROM recruitment_amendments WHERE link_reason='Verified fixture link'").update();
         jdbc.sql("DELETE FROM discovery_notices WHERE source_code IN ('RRB_CHANDIGARH','SSC','UP_POLICE','RRB_REGIONAL')").update();
         jdbc.sql("DELETE FROM discovery_runs WHERE source_code IN ('RRB_CHANDIGARH','SSC','UP_POLICE','RRB_REGIONAL')").update();
         jdbc.sql("""
@@ -106,6 +116,10 @@ class DiscoveryIntegrationTest extends AbstractPostgresIntegrationTest {
                     last_full_fetch_at = NULL, last_success_at = NULL, last_failure_at = NULL, failure_code = NULL,
                     consecutive_failures = 0 WHERE code = :code
                 """).param("code", SOURCE).update();
+        jdbc.sql("""
+                DELETE FROM post_eligibility_policies WHERE source_document_id IN (
+                    SELECT d.id FROM documents d JOIN users u ON u.id=d.uploader_id WHERE u.full_name='Discovery Fixture')
+                """).update();
         jdbc.sql("DELETE FROM documents WHERE uploader_id IN (SELECT id FROM users WHERE full_name = 'Discovery Fixture')").update();
         jdbc.sql("DELETE FROM recruitments WHERE organization_id IN (SELECT id FROM organizations WHERE name = 'Synthetic RRB board')").update();
         jdbc.sql("DELETE FROM organizations WHERE name = 'Synthetic RRB board'").update();
@@ -272,6 +286,111 @@ class DiscoveryIntegrationTest extends AbstractPostgresIntegrationTest {
         mvc.perform(post(ADMIN + "/notices/" + id + "/retry").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("QUEUED"));
         org.mockito.Mockito.verifyNoInteractions(http);
+    }
+
+    @Test
+    void verifiedAmendmentChangesRuleVersionAndReevaluatesPriorCandidateOnce() throws Exception {
+        var admin = account(Role.ADMIN);
+        var user = account(Role.USER);
+        UUID org = organization(), recruitment = UUID.randomUUID(), postId = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO recruitments(id,organization_id,notice_number,title,official_notice_url,published_at)
+                VALUES (:id,:org,'RR1','Clerk','https://www.rrbcdg.gov.in/original.pdf',now())
+                """).param("id", recruitment).param("org", org).update();
+        jdbc.sql("INSERT INTO job_posts(id,recruitment_id,code,title,category) VALUES (:id,:r,'CLK','Clerk','General')")
+                .param("id", postId).param("r", recruitment).update();
+        mvc.perform(patch("/api/v1/profile")
+                .header(HttpHeaders.AUTHORIZATION, bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.createObjectNode().put("nationality","Indian").toString())).andExpect(status().isOk());
+        var old = eligibility.evaluate(postId, user.getId());
+        String quote = "RR1 revised Clerk appointment. Revised vacancies 20. Indian nationals.";
+        var file = new MockMultipartFile("file", "revision.pdf", "application/pdf", pdf(quote));
+        var upload = mvc.perform(multipart(ADMIN + "/notices/manual/rrb").file(file)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin)).param("officialUrl","https://www.rrbcdg.gov.in/revised.pdf")
+                        .param("title","Revised Clerk notice").param("kind","CORRIGENDUM"))
+                .andExpect(status().isOk()).andReturn();
+        String id = json.readTree(upload.getResponse().getContentAsString()).required("id").asText();
+        discovery.processNext();
+        String root = "/api/v1/admin/amendments";
+        String link = json.createObjectNode().put("noticeId", id).put("recruitmentId", recruitment.toString())
+                .put("reason","Verified fixture link").toString();
+        mvc.perform(post(root).header(HttpHeaders.AUTHORIZATION,bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                .content(link)).andExpect(status().isForbidden());
+        mvc.perform(post(root).header(HttpHeaders.AUTHORIZATION,bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                .content(link)).andExpect(status().isOk()).andExpect(jsonPath("$.version_no").value(2));
+        mvc.perform(get("/api/v1/jobs/" + postId)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/admin/recruitments/" + recruitment + "/publish")
+                .header(HttpHeaders.AUTHORIZATION,bearer(admin))).andExpect(status().isConflict());
+        documents.processNext();
+        discovery.processNext();
+        var facts = json.createObjectNode();
+        var evidence = json.createObjectNode().put("page",1).put("quote",quote);
+        facts.putObject("noticeNumber").put("value","RR1").set("evidence",evidence);
+        var revisedPost = facts.putArray("posts").addObject();
+        revisedPost.putObject("name").put("value","Clerk").set("evidence",evidence);
+        revisedPost.putObject("vacancyCount").put("value",20).set("evidence",evidence);
+        when(provider.extract(any(),any())).thenReturn(facts.toString());
+        extraction.processNext();
+        jdbc.sql("UPDATE job_posts SET vacancy_count=20 WHERE id=:id").param("id",postId).update();
+        String policy = """
+                {"mandatory":{"type":"ATTRIBUTE","attribute":"NATIONALITY","accepted":["Indian"],
+                "evidence":{"section":"Nationality","page":1,"quote":"Indian nationals."}}}
+                """;
+        mvc.perform(put(
+                        "/api/v1/admin/posts/" + postId + "/eligibility-policy")
+                .header(HttpHeaders.AUTHORIZATION,bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                .content(policy)).andExpect(status().isOk());
+        var detail = mvc.perform(get(root + "/" + id).header(HttpHeaders.AUTHORIZATION,bearer(admin))).andReturn();
+        String fingerprint = json.readTree(detail.getResponse().getContentAsString()).required("catalogFingerprint").asText();
+        var decision = json.createObjectNode().put("reason","Verified revised vacancies").put("catalogFingerprint",fingerprint);
+        String activate = root + "/" + id + "/activate";
+        mvc.perform(post(activate).header(HttpHeaders.AUTHORIZATION,bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                .content(decision.toString())).andExpect(status().isConflict());
+        UUID run = jdbc.sql("SELECT extraction_run_id FROM discovery_notices WHERE id=:id")
+                .param("id",UUID.fromString(id)).query(UUID.class).single();
+        mvc.perform(post("/api/v1/admin/extractions/" + run + "/review").header(HttpHeaders.AUTHORIZATION,bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content(decision.deepCopy().put("decision","APPROVE").toString()))
+                .andExpect(status().isOk());
+        for (int attempt=0; attempt<2; attempt++) {
+            mvc.perform(post(activate).header(HttpHeaders.AUTHORIZATION,bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                    .content(decision.toString())).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.after_catalog.posts[0].vacancy_count").value(20));
+        }
+        evaluations.processNext();
+        assertThat(jdbc.sql("SELECT rule_version FROM eligibility_results WHERE user_id=:u AND post_id=:p")
+                .param("u",user.getId()).param("p",postId).query(String.class).single()).isNotEqualTo(old.ruleVersion());
+        assertThat(jdbc.sql("SELECT status FROM eligibility_results WHERE user_id=:u AND post_id=:p")
+                .param("u",user.getId()).param("p",postId).query(String.class).single()).isEqualTo("ELIGIBLE");
+        when(rag.embed(any())).thenAnswer(call -> {
+            java.util.List<String> inputs = call.getArgument(0);
+            return inputs.stream().map(input -> {
+                float[] vector = new float[1536];
+                vector[0] = 1f;
+                return vector;
+            }).toList();
+        });
+        indexes.processNext();
+        assertThat(jdbc.sql("SELECT count(*) FROM rag_indexes WHERE post_id=:p AND review_id=:review")
+                .param("p",postId).param("review",run).query(Long.class).single()).isOne();
+        mvc.perform(get("/api/v1/jobs/" + postId)).andExpect(status().isOk());
+        var cancellation = new MockMultipartFile("file","withdrawal.pdf","application/pdf",pdf("RR1 Clerk recruitment cancelled."));
+        var cancelledUpload = mvc.perform(multipart(ADMIN + "/notices/manual/rrb").file(cancellation)
+                .header(HttpHeaders.AUTHORIZATION,bearer(admin)).param("officialUrl","https://rrbcdg.gov.in/cancelled.pdf")
+                .param("title","RR1 cancellation").param("kind","CANCELLATION")).andExpect(status().isOk()).andReturn();
+        String cancelledId = json.readTree(cancelledUpload.getResponse().getContentAsString()).required("id").asText();
+        discovery.processNext();
+        var linked = mvc.perform(post(root).header(HttpHeaders.AUTHORIZATION,bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                .content(link.replace(id,cancelledId))).andExpect(status().isOk()).andExpect(jsonPath("$.version_no").value(3))
+                .andExpect(jsonPath("$.prior_document").isString()).andReturn();
+        String cancelFingerprint = json.readTree(linked.getResponse().getContentAsString()).required("catalogFingerprint").asText();
+        documents.processNext();
+        mvc.perform(post(root + "/" + cancelledId + "/activate").header(HttpHeaders.AUTHORIZATION,bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content(decision.put("catalogFingerprint",cancelFingerprint).toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cancelled").value(true));
+        mvc.perform(post("/api/v1/admin/recruitments/" + recruitment + "/publish").header(HttpHeaders.AUTHORIZATION,bearer(admin)))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/jobs/" + postId)).andExpect(status().isNotFound());
+
     }
 
     private org.springframework.test.web.servlet.ResultActions importNotice(UserEntity admin, UUID id, String body) throws Exception {

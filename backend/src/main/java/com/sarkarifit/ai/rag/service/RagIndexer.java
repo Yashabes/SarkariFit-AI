@@ -50,10 +50,12 @@ class RagIndexer {
         var distinct = new LinkedHashMap<String, String>();
         var input = chunks.stream().map(p -> p.section() + "\n" + p.excerpt()).toList();
         input.forEach(text -> distinct.putIfAbsent(text, ""));
-        var vectors = distinct.isEmpty() ? List.<String>of() : embeddings(provider, List.copyOf(distinct.keySet()));
-        int position = 0;
-        for (var item : distinct.entrySet()) {
-            item.setValue(vectors.get(position++));
+        if (!privatePdf) distinct.putAll(repository.reusableOfficialVectors(source.postId(), indexKey, List.copyOf(distinct.keySet())));
+        var missing = distinct.entrySet().stream().filter(entry -> entry.getValue().isEmpty())
+                .map(java.util.Map.Entry::getKey).toList();
+        if (!missing.isEmpty()) {
+            var vectors = embeddings(provider, missing);
+            for (int i = 0; i < missing.size(); i++) distinct.put(missing.get(i), vectors.get(i));
         }
         UUID index = repository.insertIndex(source, indexKey);
         var rows = new ArrayList<IndexedChunk>();

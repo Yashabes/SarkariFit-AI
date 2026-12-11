@@ -114,6 +114,17 @@ public class RagSourceRepository {
         return id;
     }
 
+    public Map<String,String> reusableOfficialVectors(UUID post, String key, List<String> inputs) {
+        if (inputs.isEmpty()) return Map.of();
+        return jdbc.sql("""
+                SELECT DISTINCT ON (c.section,c.excerpt) c.section || chr(10) || c.excerpt AS input,c.embedding::text
+                FROM rag_indexes i JOIN rag_chunks c ON c.index_id=i.id WHERE i.post_id=:post AND i.index_key=:key
+                    AND c.section || chr(10) || c.excerpt IN (:inputs)
+                """).param("post", post).param("key", key).param("inputs", inputs)
+                .query((row,i) -> Map.entry(row.getString(1),row.getString(2))).list().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey,Map.Entry::getValue,(first,second) -> first));
+    }
+
     public void insertChunks(UUID id, String json) {
         jdbc.sql("""
                 INSERT INTO rag_chunks (index_id, ordinal, page_number, section, excerpt, embedding)

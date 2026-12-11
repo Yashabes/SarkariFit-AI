@@ -236,3 +236,11 @@ RRB and UPPRPB use a shared administrator upload handler and existing staged inb
 The local discovery setting was confirmed enabled with the default 180-minute interval. Compose configuration validation passed. The earlier live SSC result remains recorded above. This follow-up's real RRB and UPPRPB PDF acceptance and persistent Compose restart were deferred by the user.
 
 Final automated verification: Maven clean package passed 93 tests with 0 failures, 0 errors and 0 skipped. Testcontainers applied Flyway V13. The separate backend Docker image build and Compose configuration validation passed. Actual board PDFs, live provider output for those files, and a persistent Compose restart are deferred to manual acceptance.
+
+## v0.13.0 recruitment amendments
+
+Implemented manual linkage, version history, post/rule/date comparison, audited activation and cancellation, durable candidate re-evaluation and version-scoped RAG indexing. The implementation reuses the existing draft and publication workflow. During review the linked recruitment is withdrawn. The automated workflow uses synthetic board PDFs and test providers.
+
+### v0.13.0 verification
+
+Maven clean package passed 94 tests with 0 failures, 0 errors and 0 skipped. PostgreSQL Testcontainers applied Flyway V14. The amendment integration test verified administrator authorization, rejection of premature publication, cited eligibility policy updates, candidate re-evaluation, revised embedding indexing, repeated activation and cancellation. Docker Compose configuration validation and the separate v0.13.0 backend image build passed. The live Compose database was not migrated during verification.

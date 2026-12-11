@@ -72,10 +72,15 @@ public class DiscoveryIntake {
         }
         var draft = catalog.createRecruitment(new RecruitmentData.Request(request.organizationId(), null,
                 number, title, notice.canonicalUrl(), notice.noticeDate()));
-        var uploaded = documents.uploadOfficial(reviewer, new StagedPdf(intake.pdf()), draft.id(),
+        return attachDocument(intake, reviewer, draft.id());
+    }
+
+    public Notice attachDocument(DiscoveryNotices.Intake intake, UUID reviewer, UUID recruitment) throws IOException {
+        Notice notice = intake.notice();
+        var uploaded = documents.uploadOfficial(reviewer, new StagedPdf(intake.pdf()), recruitment,
                 notice.canonicalUrl(), notice.noticeDate());
-        notices.imported(id, reviewer, draft.id(), uploaded.documentId());
-        return notices.get(id);
+        notices.imported(notice.id(), reviewer, recruitment, uploaded.documentId());
+        return notices.get(notice.id());
     }
 
     @Transactional

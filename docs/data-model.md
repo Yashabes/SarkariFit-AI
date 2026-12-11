@@ -89,3 +89,7 @@ No migration was required. Comparisons read published posts, eligibility catalog
 Seeds SSC and the manual-only UP Police source. `downloaded_count` distinguishes validated downloads from new inbox records when a PDF is already known. `submitted_by` retains the administrator associated with a manual submission.
 
 Flyway V13 extends v0.12.0 discovery records with remarks, two additional notice kinds, an optional summary reference and scheduling metadata. The RRB_REGIONAL source is manual-only. Chandigarh and regional boards share checksum checks under a database row lock.
+
+### V14 recruitment amendment versions
+
+`recruitment_amendments` uses the staged notice ID as its primary key. Each recruitment has a unique revision number and at most one pending review. The row binds the original and revised documents to the snapshots, reasons, administrator identities and timestamps. Original catalogs without a linked PDF have a null prior document. The first amendment is version 2. `amendment_evaluations` stores pending candidate/post re-evaluations. `amendment_indexes` stores pending revised post indexes. Work keys are unique per amendment and target. Historical PDFs and extraction runs remain available.

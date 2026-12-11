@@ -11,6 +11,9 @@ spring:
     port: 1025
 
 app:
+  amendments:
+    evaluation-delay: 600000
+    index-delay: 600000
   documents:
     # Different integration test contexts share the database but can have different storage roots.
     # Document tests invoke the worker directly with their fixture storage.

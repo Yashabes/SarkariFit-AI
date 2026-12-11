@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.12.0)
+# API Reference — SarkariFit AI (v0.13.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -320,5 +320,20 @@ Invoke-RestMethod "$base/discovery/notices/$($notice.id)" -Headers $headers
 ```
 
 3. At `NEEDS_REVIEW`, verify provenance and text coverage. For a new recruitment, POST to `/discovery/notices/{id}/import` under the same admin base with JSON containing `organizationId` and, when absent, the verified `noticeNumber`. Alternatively dismiss the item. The document worker ingests imported files. Structured extraction and an English quick summary queue independently once eligible. Configure the corresponding providers to generate results. Follow `documentId`, `extractionRunId` and `summaryId` in the notice response. For a failed staged PDF, `POST /discovery/notices/{id}/retry` requeues the original bytes. The same endpoint retries a failed ingestion job after import.
-4. Read the extracted facts at `GET /extractions/{extractionRunId}` and the summary at `GET /documents/{documentId}/summaries/{summaryId}`. Correct and approve or reject using the review API above. Publishing remains an explicit catalog decision. Corrigenda, cancellations and other amendments stay in the inbox for verification. Detection uses source URL or supplied identifier when content changes.
+4. Read the extracted facts at `GET /extractions/{extractionRunId}` and the summary at `GET /documents/{documentId}/summaries/{summaryId}`. Correct and approve or reject using the review API above. Publishing remains an explicit catalog decision. Corrigenda, cancellations and other amendments stay in the inbox until a reviewer dismisses or links them through the amendment API. Detection uses source URL or supplied identifier when content changes.
 5. For restart verification, save the notice, document and summary IDs, restart the backend with `docker compose restart backend`, wait for readiness and repeat the GETs. Compare the SHA-256 and page data. Retain both named volumes.
+
+## Recruitment amendments
+
+All paths below are relative to `/api/v1/admin` and require an administrator. Cookie-authenticated writes require CSRF.
+
+| Request | Purpose |
+|---|---|
+| `POST /amendments` | Confirm a discovery inbox amendment, corrigendum or cancellation belongs to a currently published recruitment. Supply JSON with `noticeId`, `recruitmentId` and a nonblank `reason`. |
+| `GET /amendments/{noticeId}` | Read both document IDs, version number, snapshots, changed post fields, reviewer identities and timestamps. A pending revision includes the current draft and its fingerprint. |
+| `POST /amendments/{noticeId}/activate` | Supply the reviewed `catalogFingerprint` and `reason`. Publishes an approved revision or records a verified cancellation. Repeating a successful activation returns the same audit record. |
+
+1. Compare the original notice with the inbox PDF. Confirm the issuing authority, notice number and posts before linking. Leave an uncertain relationship in the inbox. **Linking immediately withdraws the original listing for review.** Both PDFs remain available to administrators. The prior document ID is null for legacy catalog-only publications.
+2. Review the revised official PDF using the existing document and extraction endpoints. Edit affected dates, posts and eligibility policies through the catalog APIs. Inspect `postChanges` and compare `before_catalog` with `draftCatalog`. Recheck retained rules against the amendment. Unchanged facts from a previously document-backed approval can retain their original evidence. Changed structured policies require citations to the revised PDF.
+3. Approve the extraction, fetch the current amendment fingerprint and activate. Fingerprint drift or missing approval returns 409. Public recruitment and post IDs remain stable. The cancellation path requires readable PDF ingestion and an explicit administrator decision. It leaves the recruitment withdrawn.
+4. Previously evaluated candidates and cached matches on the recruitment enter a durable re-evaluation queue. The audit response includes `pendingEvaluations`. Published post chat uses only the current document and extraction review. The embedding worker can reuse matching vectors while recording new page citations. Provider availability affects indexing latency.

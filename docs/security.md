@@ -90,3 +90,7 @@
 SSC accepts only its fixed public listing query and attachment path. Existing host, TLS, address, redirect, and robots checks remain in force. The UP Police submission route is ADMIN-only and validates provenance as data. It performs no outbound request. The certificate returned for RRB Chandigarh does not cover the requested host, and the application does not add an inspection CA or bypass certificate verification.
 
 Manual uploads validate exact board hostnames, HTTPS, normalized paths, PDF signature and size. The worker recomputes the stored SHA-256 before decoding. The supplied URL is retained as administrator-attested provenance. The server cannot authenticate that the selected local file came from that URL. Administrator approval remains necessary.
+
+### v0.13.0 amendment review
+
+ADMIN authorization and the existing CSRF checks apply to linking, reading amendment history and activation. Linkage requires an explicit target recruitment and reason. Publication checks run under a recruitment lock, and ordinary publication cannot bypass a pending amendment or verified cancellation. Pending revisions also block replacement of the reviewed PDF. New structured rules are validated against the revised PDF. Historical evidence can support an unchanged policy that was present in the prior published snapshot. Only current approved chunks are retrieved for candidate chat.

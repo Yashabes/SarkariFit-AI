@@ -5,6 +5,12 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-11
+
+- Added administrator-confirmed amendment linkage, audited before/after catalog snapshots, per-post differences and fingerprint-checked activation. A verified cancellation withdraws the original job.
+- Added durable refresh of prior candidate evaluations and revised official retrieval indexes. Identical embedding inputs can reuse vectors from the same post and index configuration.
+- Added Flyway V14 and integration coverage for the amendment workflow.
+
 ## [0.12.0] - 2026-12-11
 
 ### Added

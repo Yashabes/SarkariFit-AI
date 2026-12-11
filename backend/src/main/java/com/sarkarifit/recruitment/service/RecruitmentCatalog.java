@@ -166,6 +166,7 @@ public class RecruitmentCatalog {
             if (!posts.existsByRecruitmentId(id)) {
                 throw new BusinessValidationException("Add at least one post before publishing a recruitment.");
             }
+            publicationReview.requirePublishableVersion(id);
             publicationReview.requireApprovedIfDocumentLinked(id);
             recruitment.publish(clock.instant());
         }

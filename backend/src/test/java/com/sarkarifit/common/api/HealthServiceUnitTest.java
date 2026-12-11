@@ -46,7 +46,7 @@ class HealthServiceUnitTest {
         assertThat(response.status()).isEqualTo("UP");
         assertThat(response.database()).isEqualTo("UP");
         assertThat(response.service()).isEqualTo("sarkarifit-backend");
-        assertThat(response.version()).isEqualTo("0.12.0");
+        assertThat(response.version()).isEqualTo("0.13.0");
         assertThat(response.timestamp()).isEqualTo(FIXED_NOW);
         assertThat(response.disclaimer()).contains("Independent advisory platform");
     }

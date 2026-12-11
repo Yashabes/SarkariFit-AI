@@ -86,6 +86,9 @@ public class DocumentService {
                 if (recruitment != null && !documents.lockRecruitment(recruitment)) {
                     throw new ResourceNotFoundException("Recruitment was not found.");
                 }
+                if (recruitment != null && documents.hasPendingAmendment(recruitment)) {
+                    throw new ConflictException("The linked amendment already has a review document.");
+                }
                 try {
                     storage.store(id, new DigestInputStream(source, hash));
                 } catch (IOException ex) {

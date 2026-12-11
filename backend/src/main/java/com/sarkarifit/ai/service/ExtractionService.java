@@ -121,7 +121,7 @@ public class ExtractionService {
             if (facts.conflicts() != null && !facts.conflicts().isEmpty()) {
                 throw new BusinessValidationException("Resolve the flagged source conflicts before approving.");
             }
-            checkDraftFacts(facts, snapshot.catalog());
+            checkDraftFacts(facts, snapshot.catalog(), catalog.priorVerifiedCatalog(run.documentId()).orElse(null));
         } else if (input.facts() != null || input.catalogFingerprint() != null) {
             throw new BusinessValidationException("A rejection accepts a reason without facts or a catalog fingerprint.");
         }
@@ -142,31 +142,37 @@ public class ExtractionService {
         }
     }
 
-    private static void checkDraftFacts(NoticeFacts facts, JsonNode snapshot) {
-        checkAgreement(facts.noticeNumber(), snapshot.path("recruitment"), "notice_number");
+    private static void checkDraftFacts(NoticeFacts facts, JsonNode snapshot, JsonNode previous) {
+        var priorPosts = new java.util.HashMap<String, JsonNode>();
+        if (previous != null) previous.path("posts").forEach(p -> priorPosts.put(p.path("id").asText(), p));
+        checkAgreement(facts.noticeNumber(), snapshot.path("recruitment"), "notice_number",
+                previous == null ? null : previous.path("recruitment"));
         var byName = facts.posts().stream().collect(Collectors.toMap(
                 post -> ExtractionValidation.comparisonKey(post.name().value()), Function.identity()));
         for (JsonNode catalogPost : snapshot.path("posts")) {
             var proposed = byName.remove(ExtractionValidation.comparisonKey(catalogPost.path("title").asText()));
+            var prior = priorPosts.get(catalogPost.path("id").asText());
+            if (proposed == null && catalogPost.equals(prior)) continue;
             if (proposed == null) {
                 throw postMismatch();
             }
-            checkAgreement(proposed.vacancyCount(), catalogPost, "vacancy_count");
-            checkAgreement(proposed.opensOn(), catalogPost, "opens_on");
-            checkAgreement(proposed.closesOn(), catalogPost, "closes_on");
-            checkAgreement(proposed.applicationUrl(), catalogPost, "official_application_url");
+            checkAgreement(proposed.vacancyCount(), catalogPost, "vacancy_count", prior);
+            checkAgreement(proposed.opensOn(), catalogPost, "opens_on", prior);
+            checkAgreement(proposed.closesOn(), catalogPost, "closes_on", prior);
+            checkAgreement(proposed.applicationUrl(), catalogPost, "official_application_url", prior);
+            JsonNode priorRules = prior == null ? null : prior.path("eligibility_rules");
             JsonNode rules = catalogPost.path("eligibility_rules");
-            checkAgreement(proposed.minimumAge(), rules, "minimum_age");
-            checkAgreement(proposed.maximumAge(), rules, "maximum_age");
-            checkAgreement(proposed.ageCutoff(), rules, "age_cutoff_date");
+            checkAgreement(proposed.minimumAge(), rules, "minimum_age", priorRules);
+            checkAgreement(proposed.maximumAge(), rules, "maximum_age", priorRules);
+            checkAgreement(proposed.ageCutoff(), rules, "age_cutoff_date", priorRules);
         }
         if (!byName.isEmpty()) {
             throw postMismatch();
         }
     }
 
-    private static void checkAgreement(Fact<?> fact, JsonNode snapshot, String field) {
-        if (!snapshot.hasNonNull(field)) {
+    private static void checkAgreement(Fact<?> fact, JsonNode snapshot, String field, JsonNode prior) {
+        if (!snapshot.hasNonNull(field) || (fact == null && prior != null && snapshot.path(field).equals(prior.path(field)))) {
             return;
         }
         if (fact == null) {

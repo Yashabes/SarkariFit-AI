@@ -2,7 +2,7 @@
 
 ## Current scope
 
-V0.12.0 adds scheduled official-source discovery and administrator intake. The live follow-up added SSC and manual UP Police staging. The source of truth is `SarkariFit_AI_MASTER_SPEC.md`. Commit `bb3b1df` is the tagged v0.11.0 baseline.
+v0.13.0 builds on tagged v0.12.0 commit `c2f0b74`. The master specification is `SarkariFit_AI_MASTER_SPEC.md`. Flyway V14 adds revision audit and worker queues. The original recruitment and post IDs stay stable. Administrator-confirmed linkage temporarily withdraws the original listing. A failed activation rolls back the publication, audit transition and queue writes together. Existing catalog, eligibility, extraction and RAG services remain the verification boundaries. See the [amendment API](api.md#recruitment-amendments).
 
 ## Implementation notes
 
@@ -65,12 +65,16 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-V0.13.0 introduces verified amendment linkage and activation, document and rule versioning, stale embedding exclusion, and affected candidate re-evaluation. Begin only when explicitly requested.
+v0.14.0 covers the durable notification outbox, match events and in-app notification center. Begin only on explicit request. Prior live PDF acceptance remains a manual follow-up.
 
-### Administrator-assisted intake follow-up
+### Historical v0.12.0 administrator-assisted intake follow-up
 
 The v0.12.0 follow-up adds Flyway V13, regional RRB upload, optional remarks and notice numbers, four notice kinds, staging retry and automatic quick summary after reviewed import. Review and publication use existing APIs. See the manual upload walkthrough in docs/api.md. RRB region is determined by the URL. Manual and automatically discovered RRB evidence share checksum checks. The deployed SSC evidence above predates this follow-up.
 
 The user deferred manual acceptance and local deployment. The next manual check requires an administrator-supplied original RRB PDF and UPPRPB PDF, their official direct URLs, and local deployment authorization. Verify both uploads, checksums, provider-backed output and restart persistence. Scanned pages require review because the installed pipeline detects OCR requirements without an OCR engine. Amendment activation and user alerts remain future work.
 
 Final automated verification: Maven clean package passed 93 tests with 0 failures, 0 errors and 0 skipped. Testcontainers applied Flyway V13. The separate backend Docker image build and Compose configuration validation passed. Actual board PDFs, live provider output for those files, and a persistent Compose restart are deferred to manual acceptance.
+
+### v0.13.0 verification
+
+Maven clean package passed 94 tests with 0 failures, 0 errors and 0 skipped. PostgreSQL Testcontainers applied Flyway V14. The amendment integration test verified administrator authorization, rejection of premature publication, cited eligibility policy updates, candidate re-evaluation, revised embedding indexing, repeated activation and cancellation. Docker Compose configuration validation and the separate v0.13.0 backend image build passed. The live Compose database was not migrated during verification.

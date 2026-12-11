@@ -60,6 +60,23 @@ public class CatalogReviewRepository {
                 .orElseThrow(() -> new ResourceNotFoundException("Recruitment was not found."));
     }
 
+    public Optional<JsonNode> priorVerifiedCatalog(UUID documentId) {
+        return jdbc.sql("""
+                SELECT before_catalog::text FROM recruitment_amendments
+                WHERE revised_document=:document AND prior_document IS NOT NULL
+                """).param("document", documentId).query((row,i) -> readSnapshot(row.getString(1), "").catalog()).optional();
+    }
+
+    public void requirePublishableVersion(UUID recruitmentId) {
+        boolean blocked = jdbc.sql("""
+                SELECT EXISTS(SELECT 1 FROM recruitment_amendments WHERE recruitment_id=:id
+                    AND (activated_at IS NULL OR cancelled))
+                """).param("id", recruitmentId).query(Boolean.class).single();
+        if (blocked) {
+            throw new ConflictException("Resolve the linked amendment before publishing this recruitment.");
+        }
+    }
+
     public void requireApprovedIfDocumentLinked(UUID recruitmentId) {
         latestOfficialDocument(recruitmentId).ifPresent(documentId -> {
             requireCurrentPolicyEvidence(recruitmentId, documentId);
@@ -80,7 +97,12 @@ public class CatalogReviewRepository {
                 SELECT EXISTS (SELECT 1 FROM post_eligibility_policies policy
                     JOIN job_posts post ON post.id = policy.post_id
                     WHERE post.recruitment_id = :recruitment
-                      AND policy.source_document_id IS DISTINCT FROM :document)
+                      AND policy.source_document_id IS DISTINCT FROM :document
+                      AND NOT EXISTS (
+                        SELECT 1 FROM recruitment_amendments a, jsonb_array_elements(a.before_catalog->'posts') old
+                        WHERE a.revised_document=:document AND a.prior_document IS NOT NULL
+                          AND old->>'id'=post.id::text AND old->'eligibility_policy'=policy.policy
+                          AND old->>'eligibility_source_document_id'=policy.source_document_id::text))
                 """).param("recruitment", recruitmentId).param("document", documentId).query(Boolean.class).single();
         if (stale) {
             throw new ConflictException("Review the post eligibility policies against the latest official document.");

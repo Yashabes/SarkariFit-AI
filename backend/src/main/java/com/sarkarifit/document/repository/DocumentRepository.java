@@ -51,6 +51,12 @@ public class DocumentRepository {
                 .param("id", recruitment).query(UUID.class).optional().isPresent();
     }
 
+    public boolean hasPendingAmendment(UUID recruitment) {
+        return jdbc.sql("""
+                SELECT EXISTS(SELECT 1 FROM recruitment_amendments WHERE recruitment_id=:id AND activated_at IS NULL)
+                """).param("id", recruitment).query(Boolean.class).single();
+    }
+
     public boolean insert(UUID id, UUID uploader, UUID recruitment, String url, LocalDate published,
             String name, long length, String checksum) {
         return jdbc.sql("""
