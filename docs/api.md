@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.13.0)
+# API Reference — SarkariFit AI (v0.14.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -337,3 +337,15 @@ All paths below are relative to `/api/v1/admin` and require an administrator. Co
 2. Review the revised official PDF using the existing document and extraction endpoints. Edit affected dates, posts and eligibility policies through the catalog APIs. Inspect `postChanges` and compare `before_catalog` with `draftCatalog`. Recheck retained rules against the amendment. Unchanged facts from a previously document-backed approval can retain their original evidence. Changed structured policies require citations to the revised PDF.
 3. Approve the extraction, fetch the current amendment fingerprint and activate. Fingerprint drift or missing approval returns 409. Public recruitment and post IDs remain stable. The cancellation path requires readable PDF ingestion and an explicit administrator decision. It leaves the recruitment withdrawn.
 4. Previously evaluated candidates and cached matches on the recruitment enter a durable re-evaluation queue. The audit response includes `pendingEvaluations`. Published post chat uses only the current document and extraction review. The embedding worker can reuse matching vectors while recording new page citations. Provider availability affects indexing latency.
+
+## In-app notifications
+
+| Method and path | Behavior |
+|---|---|
+| `GET /api/v1/notifications?page=0&size=20` | Returns the authenticated user's inbox, newest first. Size is limited to 100. Items contain `id`, `kind`, post title and ID, official URL, creation time and nullable `readAt`. |
+| `GET /api/v1/notifications/unread-count` | Returns `{"unreadCount":3}`. |
+| `PATCH /api/v1/notifications/{id}/read` | Send `{"read":true}` or `{"read":false}`. Returns the updated item. An unknown ID or another account's ID returns 404. |
+| `POST /api/v1/notifications/read-all` | Returns the number of newly read items as `{"updated":3}`. |
+| `GET`, `PUT /api/v1/preferences/notifications` | Existing preference resource. The additional boolean `conditionalMatchesEnabled` defaults to false. In-app alerts and amendment alerts default to enabled. |
+
+A new publication or a candidate profile change can generate a `MATCH` or opted-in `CONDITIONAL_MATCH`. A previously matched candidate can receive `AMENDMENT` even when the revised criteria make them ineligible, or `CANCELLATION` after verified withdrawal. The worker checks current preferences, account status and official publication state before delivery. Closed applications and hard relocation restrictions exclude new match alerts. The center uses bearer authentication or a cookie session with CSRF protection on writes. Alerts are available in-app independently of email and digest settings.

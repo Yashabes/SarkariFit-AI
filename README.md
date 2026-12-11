@@ -6,6 +6,8 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.14.0** adds a personal in-app inbox for eligible job matches, optional conditional matches, and relevant amendments or cancellations. [Notification API and preferences](docs/api.md#in-app-notifications)
+
 - **v0.13.0** links verified corrigenda to published recruitments, records revision history, refreshes retrieval evidence and re-evaluates prior candidates. Linking temporarily withdraws the recruitment while an administrator reviews the revision. [Amendment workflow](docs/api.md#recruitment-amendments)
 
 - **v0.12.0** adds opt-in scheduled recruitment discovery, an administrator review inbox, and draft import into the existing PDF and extraction workflow.

@@ -1,5 +1,6 @@
 package com.sarkarifit.recruitment.service;
 
+import com.sarkarifit.notification.NotificationOutbox;
 import com.sarkarifit.common.api.PageResponse;
 import com.sarkarifit.common.exception.BusinessValidationException;
 import com.sarkarifit.common.exception.ConflictException;
@@ -41,11 +42,13 @@ public class RecruitmentCatalog {
     private final RecruitmentRepository recruitments;
     private final JobPostRepository posts;
     private final Clock clock;
+    private final NotificationOutbox outbox;
     private final CatalogReviewRepository publicationReview;
 
     public RecruitmentCatalog(OrganizationRepository organizations, RecruitmentSourceRepository sources,
             RecruitmentRepository recruitments, JobPostRepository posts, Clock clock,
-            CatalogReviewRepository publicationReview) {
+            CatalogReviewRepository publicationReview, NotificationOutbox outbox) {
+        this.outbox = outbox;
         this.organizations = organizations;
         this.sources = sources;
         this.recruitments = recruitments;
@@ -161,6 +164,11 @@ public class RecruitmentCatalog {
 
     @Transactional
     public RecruitmentData.Response publish(UUID id) {
+        return publishVersion(id, false);
+    }
+
+    @Transactional
+    public RecruitmentData.Response publishVersion(UUID id, boolean amendment) {
         Recruitment recruitment = lockedRecruitment(id);
         if (recruitment.getPublishedAt() == null) {
             if (!posts.existsByRecruitmentId(id)) {
@@ -169,6 +177,8 @@ public class RecruitmentCatalog {
             publicationReview.requirePublishableVersion(id);
             publicationReview.requireApprovedIfDocumentLinked(id);
             recruitment.publish(clock.instant());
+            recruitments.flush();
+            outbox.published(id, amendment);
         }
         return RecruitmentData.Response.from(recruitment);
     }

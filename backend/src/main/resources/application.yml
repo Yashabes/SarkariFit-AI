@@ -113,7 +113,7 @@ app:
     poll-delay: ${APP_DISCOVERY_POLL_DELAY:30000}
     worker-delay: ${APP_DISCOVERY_WORKER_DELAY:5000}
   service-name: sarkarifit-backend
-  version: 0.13.0
+  version: 0.14.0
   disclaimer: "SarkariFit AI is an independent advisory platform and is not affiliated with any government body. Always verify details on official recruitment portals."
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   mail:

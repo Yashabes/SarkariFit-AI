@@ -11,6 +11,7 @@ public record NotificationPreferencesRequest(
         boolean emailAlertsEnabled,
         boolean deadlineRemindersEnabled,
         boolean amendmentAlertsEnabled,
+        boolean conditionalMatchesEnabled,
         @NotNull(message = "Alert frequency is required")
         AlertFrequency alertFrequency
 ) {}

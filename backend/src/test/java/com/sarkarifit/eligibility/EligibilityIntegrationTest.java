@@ -30,6 +30,9 @@ import org.springframework.test.web.servlet.MockMvc;
 class EligibilityIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @Autowired private JdbcClient jdbc;
+    @Autowired private org.springframework.transaction.support.TransactionTemplate transaction;
+    @Autowired private com.sarkarifit.recruitment.service.RecruitmentCatalog recruitmentCatalog;
+    @Autowired private com.sarkarifit.notification.NotificationWorker notifications;
     @Autowired private UserRepository users;
     @Autowired private JwtService jwt;
     @Autowired private MockMvc mvc;
@@ -159,6 +162,124 @@ class EligibilityIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(jsonPath("$.mandatory.evidence[0].documentId").value(document.toString()))
                 .andExpect(jsonPath("$.mandatory.evidence[0].officialUrl").value(official))
                 .andExpect(jsonPath("$.mandatory.evidence[0].page").value(2));
+    }
+
+    @Test
+    void publishesPersonalizedInboxOnceAndScopesReadActionsToOwner() throws Exception {
+        var fixture = postFixture();
+        var admin = account(Role.ADMIN);
+        var owner = account(Role.USER);
+        var other = account(Role.USER);
+        jdbc.sql("UPDATE job_posts SET closes_on=NULL WHERE id=:p").param("p",fixture.post()).update();
+        mvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION,bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nationality":"Indian"}
+                        """)).andExpect(status().isOk());
+        mvc.perform(put(policyRoute(fixture.post())).header(HttpHeaders.AUTHORIZATION,bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"mandatory":{"type":"ATTRIBUTE","attribute":"NATIONALITY","accepted":["Indian"],
+                        "evidence":{"section":"Nationality"}}}
+                        """)).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/profile").header(HttpHeaders.AUTHORIZATION,bearer(other))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nationality":"Indian"}
+                        """)).andExpect(status().isOk());
+        publish(fixture,admin,200);
+        publish(fixture,admin,200);
+        mvc.perform(put("/api/v1/preferences/notifications").header(HttpHeaders.AUTHORIZATION,bearer(other))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"inAppEnabled":false,"alertFrequency":"IMMEDIATE"}
+                        """)).andExpect(status().isOk());
+        // Process this publication ahead of unrelated shared-database fixtures.
+        jdbc.sql("UPDATE notification_outbox SET available_at=now()-interval '1 day' WHERE post_id=:p")
+                .param("p",fixture.post()).update();
+        while (jdbc.sql("SELECT count(*) FROM notification_outbox WHERE post_id=:p AND state='PENDING' AND available_at<=now()")
+                .param("p",fixture.post()).query(Integer.class).single()>0) notifications.processNext();
+        String root="/api/v1/notifications";
+        mvc.perform(get(root)).andExpect(status().isUnauthorized());
+        var list=mvc.perform(get(root).header(HttpHeaders.AUTHORIZATION,bearer(owner))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].kind").value("MATCH")).andReturn();
+        var id=mapper.readTree(list.getResponse().getContentAsString()).path("items").get(0).path("id").asText();
+        jdbc.sql("UPDATE notification_outbox SET state='PENDING',available_at=now()-interval '2 days' WHERE post_id=:p AND user_id=:u")
+                .param("p",fixture.post()).param("u",owner.getId()).update();
+        notifications.processNext();
+        mvc.perform(get(root+"/unread-count").header(HttpHeaders.AUTHORIZATION,bearer(owner)))
+                .andExpect(jsonPath("$.unreadCount").value(1));
+        mvc.perform(get(root+"/unread-count").header(HttpHeaders.AUTHORIZATION,bearer(other)))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        String mark=root+"/"+id+"/read";
+        String read=mapper.createObjectNode().put("read",true).toString();
+        mvc.perform(patch(mark).header(HttpHeaders.AUTHORIZATION,bearer(other)).contentType(MediaType.APPLICATION_JSON)
+                .content(read)).andExpect(status().isNotFound());
+        mvc.perform(patch(mark).header(HttpHeaders.AUTHORIZATION,bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(read)).andExpect(jsonPath("$.readAt").isString());
+        mvc.perform(patch(mark).header(HttpHeaders.AUTHORIZATION,bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.createObjectNode().put("read",false).toString())).andExpect(status().isOk());
+        mvc.perform(post(root+"/read-all").header(HttpHeaders.AUTHORIZATION,bearer(owner)))
+                .andExpect(jsonPath("$.updated").value(1));
+        mvc.perform(get(root+"/unread-count").header(HttpHeaders.AUTHORIZATION,bearer(owner)))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+    }
+
+    @Test
+    void rollsBackPublicationWorkAndDiscardsWithdrawnEditions() throws Exception {
+        var fixture = postFixture();
+        var owner = account(Role.USER);
+        var admin = account(Role.ADMIN);
+        transaction.executeWithoutResult(tx -> {
+            recruitmentCatalog.publish(fixture.recruitment());
+            assertThat(workCount(fixture.post(),owner.getId())).isOne();
+            tx.setRollbackOnly();
+        });
+        assertThat(workCount(fixture.post(),owner.getId())).isZero();
+        publish(fixture,admin,200);
+        recruitmentCatalog.unpublish(fixture.recruitment());
+        jdbc.sql("UPDATE notification_outbox SET available_at=now()-interval '4 days' WHERE post_id=:post AND user_id=:owner")
+                .param("post",fixture.post()).param("owner",owner.getId()).update();
+        notifications.processNext();
+        assertThat(jdbc.sql("SELECT state FROM notification_outbox WHERE post_id=:post AND user_id=:owner")
+                .param("post",fixture.post()).param("owner",owner.getId()).query(String.class).single()).isEqualTo("DONE");
+        assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE post_id=:post")
+                .param("post",fixture.post()).query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void conditionalMatchRequiresExplicitOptIn() throws Exception {
+        var fixture = postFixture();
+        var admin = account(Role.ADMIN);
+        var optedIn = account(Role.USER);
+        var defaultPrefs = account(Role.USER);
+        jdbc.sql("UPDATE job_posts SET opens_on=NULL,closes_on=NULL WHERE id=:id").param("id",fixture.post()).update();
+        mvc.perform(put(policyRoute(fixture.post())).header(HttpHeaders.AUTHORIZATION,bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"mandatory":{"type":"EDUCATION","levels":["UG"],"finalYearProofBy":"2099-12-31",
+                        "evidence":{"section":"Education"}}}
+                        """)).andExpect(status().isOk());
+        for (var candidate : java.util.List.of(optedIn,defaultPrefs)) {
+            mvc.perform(post("/api/v1/profile/qualifications").header(HttpHeaders.AUTHORIZATION,bearer(candidate))
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"level":"UG","degreeName":"B.Tech","status":"PURSUING",
+                            "expectedCompletionDate":"2099-06-30","finalYear":true}
+                            """)).andExpect(status().isCreated());
+        }
+        mvc.perform(put("/api/v1/preferences/notifications").header(HttpHeaders.AUTHORIZATION,bearer(optedIn))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"inAppEnabled":true,"conditionalMatchesEnabled":true,"alertFrequency":"IMMEDIATE"}
+                        """)).andExpect(status().isOk()).andExpect(jsonPath("$.conditionalMatchesEnabled").value(true));
+        publish(fixture,admin,200);
+        jdbc.sql("""
+                UPDATE notification_outbox SET available_at=now()-interval '5 days'
+                WHERE post_id=:post AND user_id IN (:users)
+                """).param("post",fixture.post()).param("users",java.util.List.of(optedIn.getId(),defaultPrefs.getId())).update();
+        notifications.processNext();
+        notifications.processNext();
+        assertThat(jdbc.sql("SELECT user_id FROM notifications WHERE kind='CONDITIONAL_MATCH' AND post_id=:p")
+                .param("p",fixture.post()).query(UUID.class).list()).containsExactly(optedIn.getId());
+    }
+
+    private int workCount(UUID post, UUID owner) {
+        return jdbc.sql("SELECT count(*) FROM notification_outbox WHERE post_id=:post AND user_id=:owner")
+                .param("post",post).param("owner",owner).query(Integer.class).single();
     }
 
     private void publish(Fixture fixture, UserEntity admin, int statusCode) throws Exception {

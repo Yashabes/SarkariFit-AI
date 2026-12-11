@@ -39,6 +39,9 @@ public class NotificationPreferenceEntity {
     @Column(name = "amendment_alerts_enabled", nullable = false)
     private boolean amendmentAlertsEnabled;
 
+    @Column(name = "conditional_matches_enabled", nullable = false)
+    private boolean conditionalMatchesEnabled;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "alert_frequency", nullable = false, length = 30)
     private AlertFrequency alertFrequency;
@@ -75,6 +78,7 @@ public class NotificationPreferenceEntity {
             boolean emailAlertsEnabled,
             boolean deadlineRemindersEnabled,
             boolean amendmentAlertsEnabled,
+            boolean conditionalMatchesEnabled,
             AlertFrequency alertFrequency,
             Instant now) {
 
@@ -82,6 +86,7 @@ public class NotificationPreferenceEntity {
         this.emailAlertsEnabled = emailAlertsEnabled;
         this.deadlineRemindersEnabled = deadlineRemindersEnabled;
         this.amendmentAlertsEnabled = amendmentAlertsEnabled;
+        this.conditionalMatchesEnabled = conditionalMatchesEnabled;
         this.alertFrequency = alertFrequency;
         this.updatedAt = now;
     }
@@ -108,6 +113,10 @@ public class NotificationPreferenceEntity {
 
     public boolean isAmendmentAlertsEnabled() {
         return amendmentAlertsEnabled;
+    }
+
+    public boolean isConditionalMatchesEnabled() {
+        return conditionalMatchesEnabled;
     }
 
     public AlertFrequency getAlertFrequency() {

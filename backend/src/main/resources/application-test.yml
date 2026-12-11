@@ -11,6 +11,8 @@ spring:
     port: 1025
 
 app:
+  notifications:
+    poll-delay: 600000
   amendments:
     evaluation-delay: 600000
     index-delay: 600000

@@ -93,3 +93,7 @@ Flyway V13 extends v0.12.0 discovery records with remarks, two additional notice
 ### V14 recruitment amendment versions
 
 `recruitment_amendments` uses the staged notice ID as its primary key. Each recruitment has a unique revision number and at most one pending review. The row binds the original and revised documents to the snapshots, reasons, administrator identities and timestamps. Original catalogs without a linked PDF have a null prior document. The first amendment is version 2. `amendment_evaluations` stores pending candidate/post re-evaluations. `amendment_indexes` stores pending revised post indexes. Work keys are unique per amendment and target. Historical PDFs and extraction runs remain available.
+
+### V15 in-app notifications
+
+`notification_outbox` persists per-recipient work for a post, publication edition and profile version, its eligibility context, attempts, next processing time and state. `notifications` preserves the presented post title, official URL, kind and read timestamp. The unique recipient/post/edition key suppresses duplicate deliveries across retries and profile refreshes. A cancellation uses its verified amendment ID as the edition. A new publication uses its stored publication instant. `notification_preferences.conditional_matches_enabled` defaults to false for existing and new accounts.

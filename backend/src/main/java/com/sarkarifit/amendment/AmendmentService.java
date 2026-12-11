@@ -1,5 +1,6 @@
 package com.sarkarifit.amendment;
 
+import com.sarkarifit.notification.NotificationOutbox;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sarkarifit.common.exception.ConflictException;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AmendmentService {
     private final JdbcClient jdbc;
+    private final NotificationOutbox outbox;
     private final DiscoveryNotices notices;
     private final DiscoveryIntake intake;
     private final CatalogReviewRepository review;
@@ -26,7 +28,8 @@ public class AmendmentService {
     private final ObjectMapper json;
 
     public AmendmentService(JdbcClient jdbc, DiscoveryNotices notices, DiscoveryIntake intake,
-            CatalogReviewRepository review, RecruitmentCatalog catalog, ObjectMapper json) {
+            CatalogReviewRepository review, RecruitmentCatalog catalog, ObjectMapper json, NotificationOutbox outbox) {
+        this.outbox = outbox;
         this.jdbc = jdbc;
         this.notices = notices;
         this.intake = intake;
@@ -92,7 +95,7 @@ public class AmendmentService {
                 """).param("admin", admin).param("reason", reason.strip()).param("after", after.catalog().toString())
                 .param("cancel", cancelled).param("id", id).update();
         if (!cancelled) {
-            catalog.publish(recruitment);
+            catalog.publishVersion(recruitment, true);
             jdbc.sql("""
                     INSERT INTO amendment_indexes(amendment_id,post_id)
                     SELECT :id,id FROM job_posts WHERE recruitment_id=:r
@@ -105,6 +108,7 @@ public class AmendmentService {
                     """).param("id", id).param("r", recruitment).update();
         }
         if (cancelled) {
+            outbox.cancelled(recruitment, id);
             jdbc.sql("DELETE FROM amendment_evaluations q USING job_posts p WHERE q.post_id=p.id AND p.recruitment_id=:r")
                     .param("r", recruitment).update();
         }

@@ -226,7 +226,7 @@ SSC's official site exposes the unauthenticated JSON used by its notice board. T
 
 ## Remaining Tasks / Roadmap
 
-- `v0.13.0` – `v0.18.0`: amendments/versioning, in-app notifications & email alerts, bookmarks/tracker/calendar, admin moderation, Redis caching & integration hardening.
+- `v0.15.0` through `v0.18.0` cover registered email alerts and reminders, bookmarks and tracking, admin moderation, Redis caching and integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.
 
 ## Administrator-assisted manual discovery (v0.12.0)
@@ -244,3 +244,11 @@ Implemented manual linkage, version history, post/rule/date comparison, audited 
 ### v0.13.0 verification
 
 Maven clean package passed 94 tests with 0 failures, 0 errors and 0 skipped. PostgreSQL Testcontainers applied Flyway V14. The amendment integration test verified administrator authorization, rejection of premature publication, cited eligibility policy updates, candidate re-evaluation, revised embedding indexing, repeated activation and cancellation. Docker Compose configuration validation and the separate v0.13.0 backend image build passed. The live Compose database was not migrated during verification.
+
+## v0.14.0 personalized in-app notifications
+
+Added the V15 durable outbox, deterministic personalized delivery, cancellation and amendment events, opt-in conditional matching and the owner-scoped inbox API. Applying V15 creates empty notification tables. An existing published job can generate a match after a candidate profile edit. Email delivery, reminders and digests belong to v0.15.0.
+
+### v0.14.0 verification
+
+Maven clean package passed 97 tests with zero failures, errors or skips. PostgreSQL Testcontainers ran migration V15. Integration coverage includes publication rollback, repeat publication and delivery, withdrawn editions, opt-out before delivery, conditional opt-in, verified cancellation, owner isolation and inbox read state. The final backend Docker image build and Compose configuration validation passed. The persistent local stack was not deployed or migrated.

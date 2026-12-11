@@ -81,6 +81,7 @@ public class PreferenceService {
                 request.emailAlertsEnabled(),
                 request.deadlineRemindersEnabled(),
                 request.amendmentAlertsEnabled(),
+                request.conditionalMatchesEnabled(),
                 request.alertFrequency(),
                 Instant.now(clock));
 

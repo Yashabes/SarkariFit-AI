@@ -12,6 +12,7 @@ public record NotificationPreferencesResponse(
         boolean emailAlertsEnabled,
         boolean deadlineRemindersEnabled,
         boolean amendmentAlertsEnabled,
+        boolean conditionalMatchesEnabled,
         AlertFrequency alertFrequency,
         Instant updatedAt
 ) {
@@ -21,6 +22,7 @@ public record NotificationPreferencesResponse(
                 entity.isEmailAlertsEnabled(),
                 entity.isDeadlineRemindersEnabled(),
                 entity.isAmendmentAlertsEnabled(),
+                entity.isConditionalMatchesEnabled(),
                 entity.getAlertFrequency(),
                 entity.getUpdatedAt()
         );

@@ -2,7 +2,7 @@
 
 ## Current scope
 
-v0.13.0 builds on tagged v0.12.0 commit `c2f0b74`. The master specification is `SarkariFit_AI_MASTER_SPEC.md`. Flyway V14 adds revision audit and worker queues. The original recruitment and post IDs stay stable. Administrator-confirmed linkage temporarily withdraws the original listing. A failed activation rolls back the publication, audit transition and queue writes together. Existing catalog, eligibility, extraction and RAG services remain the verification boundaries. See the [amendment API](api.md#recruitment-amendments).
+v0.14.0 builds on v0.13.0 commit `96e6a22`. The roadmap is in `SarkariFit_AI_MASTER_SPEC.md`. Flyway V15 adds a durable per-recipient outbox, an in-app inbox and optional conditional matches. Publication and profile version changes produce work in the originating transaction. The worker evaluates matches without an AI provider. For verified changes, prior positive evaluations, recommendations and inbox items identify previously affected users. See the [notification API](api.md#in-app-notifications).
 
 ## Implementation notes
 
@@ -65,7 +65,7 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-v0.14.0 covers the durable notification outbox, match events and in-app notification center. Begin only on explicit request. Prior live PDF acceptance remains a manual follow-up.
+v0.15.0 covers registered email alerts, reminders and digests. Begin only on explicit request. Prior live PDF acceptance remains a manual follow-up.
 
 ### Historical v0.12.0 administrator-assisted intake follow-up
 
@@ -78,3 +78,11 @@ Final automated verification: Maven clean package passed 93 tests with 0 failure
 ### v0.13.0 verification
 
 Maven clean package passed 94 tests with 0 failures, 0 errors and 0 skipped. PostgreSQL Testcontainers applied Flyway V14. The amendment integration test verified administrator authorization, rejection of premature publication, cited eligibility policy updates, candidate re-evaluation, revised embedding indexing, repeated activation and cancellation. Docker Compose configuration validation and the separate v0.13.0 backend image build passed. The live Compose database was not migrated during verification.
+
+### v0.14.0 operational notes
+
+The current outbox is for in-app delivery. Channel-specific idempotency is enforced by the inbox table. Completed work remains available for inspection. Inspect terminal failures with `SELECT id, attempts FROM notification_outbox WHERE state='FAILED'`. After resolving a cause, requeue only the affected row. Delivery throughput defaults to 32 items per three-second poll per instance. Publication fan-out creates one work row per candidate/post pair inside the publication transaction. Production-scale load and retention policies remain unverified. Retain the existing SMTP verification and password-reset behavior when implementing v0.15.0.
+
+### v0.14.0 verification
+
+Maven clean package passed 97 tests with zero failures, errors or skips. PostgreSQL Testcontainers ran migration V15. Integration coverage includes publication rollback, repeat publication and delivery, withdrawn editions, opt-out before delivery, conditional opt-in, verified cancellation, owner isolation and inbox read state. The final backend Docker image build and Compose configuration validation passed. The persistent local stack was not deployed or migrated.

@@ -121,3 +121,7 @@ Manual uploads use the discovery inbox and its existing text and draft import wo
 ### v0.13.0 amendment review
 
 The amendment service links administrator-verified inbox records to a locked public recruitment. Linking snapshots the catalog, withdraws it and attaches the revised PDF through the existing document pipeline in one transaction. Activation records the final snapshot, verifies the current extraction and catalog, republishes the recruitment, clears obsolete decisions and enqueues re-evaluations and indexing in one transaction. The cancellation branch records the verified withdrawal. PostgreSQL workers claim pending work with row locks. Existing chat retrieval filters by the exact document, approved review and post. Vector reuse requires identical embedding input, post and model/chunk configuration.
+
+### v0.14.0 personalized in-app notifications
+
+Publication and amendment activation enqueue candidate/post work within the catalog transaction. A synchronous profile-change listener schedules matching for the edited candidate against published posts. Each worker invocation processes up to 32 items in separate transactions. PostgreSQL row locks with SKIP LOCKED support multiple instances. A worker locks the account, checks the publication edition, and uses the deterministic eligibility engine. Insertion into the inbox and acknowledgement commit together. Delivery exceptions roll back and retry with exponential delay before terminal failure on the fifth attempt.

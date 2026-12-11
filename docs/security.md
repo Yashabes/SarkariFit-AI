@@ -94,3 +94,7 @@ Manual uploads validate exact board hostnames, HTTPS, normalized paths, PDF sign
 ### v0.13.0 amendment review
 
 ADMIN authorization and the existing CSRF checks apply to linking, reading amendment history and activation. Linkage requires an explicit target recruitment and reason. Publication checks run under a recruitment lock, and ordinary publication cannot bypass a pending amendment or verified cancellation. Pending revisions also block replacement of the reviewed PDF. New structured rules are validated against the revised PDF. Historical evidence can support an unchanged policy that was present in the prior published snapshot. Only current approved chunks are retrieved for candidate chat.
+
+### v0.14.0 notification center
+
+Every inbox query and update includes the authenticated account ID. Counts and bulk changes use the same ownership constraint. Cookie-authenticated writes require CSRF. Responses use no-store, and inbox payloads omit private profile facts and eligibility evidence. Delivery rechecks account and channel preferences under the account lock and checks the official recruitment state under a shared recruitment lock.

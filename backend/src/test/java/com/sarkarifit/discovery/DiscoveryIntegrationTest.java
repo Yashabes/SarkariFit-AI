@@ -76,6 +76,7 @@ class DiscoveryIntegrationTest extends AbstractPostgresIntegrationTest {
     @Autowired private DiscoveryWorker discovery;
     @Autowired private DocumentWorker documents;
     @Autowired private DiscoveryRuns runs;
+    @Autowired private com.sarkarifit.notification.NotificationWorker notifications;
     @Autowired private com.sarkarifit.ai.service.ExtractionWorker extraction;
     @Autowired private com.sarkarifit.amendment.AmendmentEvaluationWorker evaluations;
     @Autowired private com.sarkarifit.eligibility.service.EligibilityService eligibility;
@@ -387,6 +388,13 @@ class DiscoveryIntegrationTest extends AbstractPostgresIntegrationTest {
         mvc.perform(post(root + "/" + cancelledId + "/activate").header(HttpHeaders.AUTHORIZATION,bearer(admin))
                 .contentType(MediaType.APPLICATION_JSON).content(decision.put("catalogFingerprint",cancelFingerprint).toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.cancelled").value(true));
+        jdbc.sql("""
+                UPDATE notification_outbox SET available_at=now()-interval '3 days'
+                WHERE edition=:edition AND user_id=:user AND post_id=:post AND kind='CANCELLATION'
+                """).param("edition",cancelledId).param("user",user.getId()).param("post",postId).update();
+        notifications.processNext();
+        assertThat(jdbc.sql("SELECT official_url FROM notifications WHERE user_id=:u AND post_id=:p AND kind='CANCELLATION'")
+                .param("u",user.getId()).param("p",postId).query(String.class).single()).isEqualTo("https://rrbcdg.gov.in/cancelled.pdf");
         mvc.perform(post("/api/v1/admin/recruitments/" + recruitment + "/publish").header(HttpHeaders.AUTHORIZATION,bearer(admin)))
                 .andExpect(status().isConflict());
         mvc.perform(get("/api/v1/jobs/" + postId)).andExpect(status().isNotFound());
