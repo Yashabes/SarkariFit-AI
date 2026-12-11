@@ -226,7 +226,7 @@ SSC's official site exposes the unauthenticated JSON used by its notice board. T
 
 ## Remaining Tasks / Roadmap
 
-- `v0.15.0` through `v0.18.0` cover registered email alerts and reminders, bookmarks and tracking, admin moderation, Redis caching and integration hardening.
+- `v0.16.0` through `v0.18.0` cover bookmarks and tracking, admin moderation, Redis caching and integration hardening.
 - `v0.19.0` – `v1.0.0`: React/TypeScript/Vite/Tailwind frontend, Playwright E2E tests, final Docker production-like setup, release checklist.
 
 ## Administrator-assisted manual discovery (v0.12.0)
@@ -252,3 +252,11 @@ Added the V15 durable outbox, deterministic personalized delivery, cancellation 
 ### v0.14.0 verification
 
 Maven clean package passed 97 tests with zero failures, errors or skips. PostgreSQL Testcontainers ran migration V15. Integration coverage includes publication rollback, repeat publication and delivery, withdrawn editions, opt-out before delivery, conditional opt-in, verified cancellation, owner isolation and inbox read state. The final backend Docker image build and Compose configuration validation passed. The persistent local stack was not deployed or migrated.
+
+## v0.15.0 registered email alerts and deadline reminders
+
+Added independent email consent, a persistent mail queue and attempt history, immediate and digest delivery, public unsubscribe confirmation, and deduplicated 7/3/1-day reminders. Local verification uses Mailpit and synthetic registered recipients. Real SMTP delivery and production-scale throughput are outside this verification.
+
+### v0.15.0 verification
+
+The final Maven clean package passed 100 tests with 0 failures, 0 errors and 0 skipped. Flyway V16 ran on disposable PostgreSQL. A disposable Mailpit server captured an SMTP digest containing two matching posts and one separate reminder, with HTML and plain-text alternatives. Tests covered all three reminder offsets, deduplication, consent revocation, email verification, withdrawn publications and terminal SMTP retry history. The final Docker image built and Compose configuration validation passed. An earlier regression run timed out connecting to its disposable database; the complete rerun passed. The persistent Compose database was not migrated and no real recipient or external SMTP relay was used.

@@ -97,3 +97,7 @@ Flyway V13 extends v0.12.0 discovery records with remarks, two additional notice
 ### V15 in-app notifications
 
 `notification_outbox` persists per-recipient work for a post, publication edition and profile version, its eligibility context, attempts, next processing time and state. `notifications` preserves the presented post title, official URL, kind and read timestamp. The unique recipient/post/edition key suppresses duplicate deliveries across retries and profile refreshes. A cancellation uses its verified amendment ID as the edition. A new publication uses its stored publication instant. `notification_preferences.conditional_matches_enabled` defaults to false for existing and new accounts.
+
+### Flyway V16 registered email alerts
+
+`email_alert_outbox` records recipient, post, edition, match context, subscription generation, due time and state. Work is unique per profile version and subscription. A second unique index permits one recorded successful send per recipient/post/edition. Reminder editions include the day offset. `email_delivery_attempts` records attempt number, timestamp and sanitized outcome. Subscription generations rotate on opt-in changes. Changing digest frequency wakes pending items for rescheduling; disabling email skips pending work from the former subscription.

@@ -6,6 +6,8 @@ SarkariFit AI is an independent government recruitment intelligence and eligibil
 
 ## Current Version
 
+- **v0.15.0** adds opt-in registered email alerts, daily and weekly digests, and 7/3/1-day application reminders. Docker Compose captures local email in [Mailpit](http://localhost:8025). [Email preferences and unsubscribe](docs/api.md#registered-email-alerts)
+
 - **v0.14.0** adds a personal in-app inbox for eligible job matches, optional conditional matches, and relevant amendments or cancellations. [Notification API and preferences](docs/api.md#in-app-notifications)
 
 - **v0.13.0** links verified corrigenda to published recruitments, records revision history, refreshes retrieval evidence and re-evaluates prior candidates. Linking temporarily withdraws the recruitment while an administrator reviews the revision. [Amendment workflow](docs/api.md#recruitment-amendments)
@@ -198,3 +200,7 @@ All backend components run with **UTC** as the JVM and JDBC timezone so PostgreS
 - **Docker runtime (`backend/Dockerfile` & `compose.yml`):** Sets `TZ=UTC` and passes `-Duser.timezone=UTC` in the container JVM entrypoint.
 
 Administrators can submit official RRB and UPPRPB PDFs to the same review inbox. Flyway V13 extends the v0.12.0 schema. The workflow supports corrections, cancellations, duplicate detection, failed staging retries and automatic summary requests after reviewed draft import. [PowerShell upload and review instructions](docs/api.md#administrator-assisted-rrb-and-upprpb-intake)
+
+## Test registered email alerts locally
+
+With Docker running, use `docker compose up -d --build` to start the local application, PostgreSQL and Mailpit. Verify a local test account using its captured verification message, enable job email through `PUT /api/v1/preferences/notifications`, then publish a recruitment matching that account. Check the message's official URL, plain-text and HTML parts in [Mailpit](http://localhost:8025). For repeatable isolated coverage, run `.\mvnw.cmd -B "-Dtest=EmailAlertIntegrationTest" test` from `backend` on Windows. Use `./mvnw` on Unix.

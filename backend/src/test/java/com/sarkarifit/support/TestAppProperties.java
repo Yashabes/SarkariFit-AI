@@ -14,7 +14,7 @@ public final class TestAppProperties {
     public static AppProperties create(String disclaimer, String jwtSecret, int authRateLimitMax) {
         return new AppProperties(
                 "sarkarifit-backend",
-                "0.14.0",
+                "0.15.0",
                 disclaimer,
                 "http://localhost:8080",
                 new AppProperties.Mail("no-reply@sarkarifit.local"),

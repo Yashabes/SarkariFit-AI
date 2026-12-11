@@ -98,3 +98,7 @@ ADMIN authorization and the existing CSRF checks apply to linking, reading amend
 ### v0.14.0 notification center
 
 Every inbox query and update includes the authenticated account ID. Counts and bulk changes use the same ownership constraint. Cookie-authenticated writes require CSRF. Responses use no-store, and inbox payloads omit private profile facts and eligibility evidence. Delivery rechecks account and channel preferences under the account lock and checks the official recruitment state under a shared recruitment lock.
+
+### v0.15.0 optional email
+
+The SMTP destination is loaded from the registered account while delivery holds the account lock. Subjects are generic and templates escape HTML. Optional email requires explicit opt-in and current email verification. Public unsubscribe links carry a random, subscription-specific bearer UUID. GET displays a no-store confirmation with a no-referrer policy. The CSRF exception is restricted to the unsubscribe action, which requires the token and can only revoke job email. Tokens rotate on consent changes. Treat URLs in captured mail as private. Existing authentication mail uses its own service.

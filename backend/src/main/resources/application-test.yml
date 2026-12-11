@@ -11,6 +11,8 @@ spring:
     port: 1025
 
 app:
+  alerts:
+    initial-delay: 600000
   notifications:
     poll-delay: 600000
   amendments:

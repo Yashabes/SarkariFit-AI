@@ -41,7 +41,8 @@ public class SecurityConfig {
             "/api/v1/auth/verify-email",
             "/api/v1/auth/resend-verification",
             "/api/v1/auth/forgot-password",
-            "/api/v1/auth/reset-password"
+            "/api/v1/auth/reset-password",
+            "/api/v1/email-alerts/unsubscribe"
     );
 
     @Bean
@@ -88,6 +89,8 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/v1/email-alerts/unsubscribe").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/email-alerts/unsubscribe").permitAll()
                         .requestMatchers("/api/v1/jobs/recommended").authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/health",

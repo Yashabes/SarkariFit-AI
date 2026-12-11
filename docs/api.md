@@ -1,4 +1,4 @@
-# API Reference — SarkariFit AI (v0.14.0)
+# API Reference — SarkariFit AI (v0.15.0)
 
 Base path for application endpoints: `/api/v1`
 
@@ -349,3 +349,20 @@ All paths below are relative to `/api/v1/admin` and require an administrator. Co
 | `GET`, `PUT /api/v1/preferences/notifications` | Existing preference resource. The additional boolean `conditionalMatchesEnabled` defaults to false. In-app alerts and amendment alerts default to enabled. |
 
 A new publication or a candidate profile change can generate a `MATCH` or opted-in `CONDITIONAL_MATCH`. A previously matched candidate can receive `AMENDMENT` even when the revised criteria make them ineligible, or `CANCELLATION` after verified withdrawal. The worker checks current preferences, account status and official publication state before delivery. Closed applications and hard relocation restrictions exclude new match alerts. The center uses bearer authentication or a cookie session with CSRF protection on writes. Alerts are available in-app independently of email and digest settings.
+
+## Registered email alerts
+
+Use the authenticated `GET` and `PUT /api/v1/preferences/notifications` endpoints. Email defaults to off. The example enables a daily digest and deadline reminders. The existing PUT replaces the preference values.
+
+```json
+{"inAppEnabled":true,"emailAlertsEnabled":true,"deadlineRemindersEnabled":true,"amendmentAlertsEnabled":true,"conditionalMatchesEnabled":false,"alertFrequency":"DAILY_DIGEST"}
+```
+
+Email goes to the enabled candidate's verified registered address. Immediate, daily and weekly frequency values are `IMMEDIATE`, `DAILY_DIGEST` and `WEEKLY_DIGEST`. Digest work becomes eligible at the next midnight or the following Monday midnight in Asia/Kolkata. A batch contains up to 40 items for one recipient. Time-sensitive reminders go individually on the 7th, 3rd and last day before closing, when the candidate still matches and has reminders enabled. Both channels use those same calendar dates.
+
+| Endpoint | Behavior |
+|---|---|
+| `GET /api/v1/email-alerts/unsubscribe?token=?` | Opens a confirmation form. Opening or scanning the link preserves consent. |
+| `POST /api/v1/email-alerts/unsubscribe` | Accepts the form field `token`. Disables optional job email for that subscription. No sign-in is needed. Repeated submissions give the same confirmation. |
+
+Unsubscribe leaves account verification, password resets and in-app settings intact. To re-enable job emails, sign in and change notification preferences. Old links cannot disable the new subscription.

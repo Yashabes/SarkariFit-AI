@@ -125,3 +125,9 @@ The amendment service links administrator-verified inbox records to a locked pub
 ### v0.14.0 personalized in-app notifications
 
 Publication and amendment activation enqueue candidate/post work within the catalog transaction. A synchronous profile-change listener schedules matching for the edited candidate against published posts. Each worker invocation processes up to 32 items in separate transactions. PostgreSQL row locks with SKIP LOCKED support multiple instances. A worker locks the account, checks the publication edition, and uses the deterministic eligibility engine. Insertion into the inbox and acknowledgement commit together. Delivery exceptions roll back and retry with exponential delay before terminal failure on the fifth attempt.
+
+### v0.15.0 registered email alerts
+
+Event fan-out writes both channel queues in one PostgreSQL statement. Email work requires a verified registered account and email opt-in. Workers serialize mail per recipient with an account lock and use the shared deterministic eligibility check before sending. Match and digest delivery rechecks the current edition, preferences and consent generation. An hourly sweep finds application deadlines using the Asia/Kolkata date. Repeated sweeps deduplicate by edition and reminder day.
+
+The mail worker handles one recipient and at most 40 items per poll. HTML and plain text include the official link and independent-service disclaimer. SMTP errors retry after 30, 60, 120 and 240 seconds. The fifth failure ends that work item. SMTP acceptance and PostgreSQL commit are separate operations. A lost acknowledgement or crash between them can lead to duplicate mail.

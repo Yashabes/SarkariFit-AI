@@ -5,6 +5,11 @@ All notable changes to SarkariFit AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-11
+
+- Added verified-recipient email delivery for matches, relevant amendments and cancellations, with HTML and plain-text alternatives, official links and subscription controls.
+- Added daily and weekly digests, 7/3/1-day deadline reminders, bounded SMTP retries and durable delivery-attempt records.
+
 ## [0.14.0] - 2026-12-11
 
 - Added transactional PostgreSQL outbox, deterministic match delivery, optional conditional alerts and relevant amendment or cancellation alerts.

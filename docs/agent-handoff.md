@@ -2,7 +2,7 @@
 
 ## Current scope
 
-v0.14.0 builds on v0.13.0 commit `96e6a22`. The roadmap is in `SarkariFit_AI_MASTER_SPEC.md`. Flyway V15 adds a durable per-recipient outbox, an in-app inbox and optional conditional matches. Publication and profile version changes produce work in the originating transaction. The worker evaluates matches without an AI provider. For verified changes, prior positive evaluations, recommendations and inbox items identify previously affected users. See the [notification API](api.md#in-app-notifications).
+v0.15.0 builds on v0.14.0 commit `88dff64`. The roadmap is in `SarkariFit_AI_MASTER_SPEC.md`. Flyway V16 adds the optional email queue, SMTP attempt history and rotating subscription identity. Scheduled reminders reuse the existing notification and eligibility modules. See the [email API](api.md#registered-email-alerts).
 
 ## Implementation notes
 
@@ -65,7 +65,7 @@ Set local `DB_PASSWORD` and `JWT_SECRET` in `.env` using `.env.example`, then ru
 
 ## Next milestone
 
-v0.15.0 covers registered email alerts, reminders and digests. Begin only on explicit request. Prior live PDF acceptance remains a manual follow-up.
+v0.16.0 covers bookmarks, application tracking, the exam calendar and tracked-event notifications. Begin only on explicit request. Prior live PDF acceptance remains a manual follow-up.
 
 ### Historical v0.12.0 administrator-assisted intake follow-up
 
@@ -86,3 +86,11 @@ The current outbox is for in-app delivery. Channel-specific idempotency is enfor
 ### v0.14.0 verification
 
 Maven clean package passed 97 tests with zero failures, errors or skips. PostgreSQL Testcontainers ran migration V15. Integration coverage includes publication rollback, repeat publication and delivery, withdrawn editions, opt-out before delivery, conditional opt-in, verified cancellation, owner isolation and inbox read state. The final backend Docker image build and Compose configuration validation passed. The persistent local stack was not deployed or migrated.
+
+### v0.15.0 operational notes
+
+Local Compose routes SMTP to Mailpit. Use the existing authenticated preference API to opt in with a verified test account. Review `email_alert_outbox` and `email_delivery_attempts` for delivery failures. A recorded acceptance means the relay accepted the message. SMTP cannot guarantee delivery to an inbox or prevent duplicates after an ambiguous acceptance. Digests larger than 40 items are split. Workers skip stale reminder dates, withdrawn publications and invalid subscriptions. Real relay behavior and production throughput remain unverified.
+
+### v0.15.0 verification
+
+The final Maven clean package passed 100 tests with 0 failures, 0 errors and 0 skipped. Flyway V16 ran on disposable PostgreSQL. A disposable Mailpit server captured an SMTP digest containing two matching posts and one separate reminder, with HTML and plain-text alternatives. Tests covered all three reminder offsets, deduplication, consent revocation, email verification, withdrawn publications and terminal SMTP retry history. The final Docker image built and Compose configuration validation passed. An earlier regression run timed out connecting to its disposable database; the complete rerun passed. The persistent Compose database was not migrated and no real recipient or external SMTP relay was used.
